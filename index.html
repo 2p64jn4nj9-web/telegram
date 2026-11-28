@@ -263,50 +263,12 @@
       box-shadow: inset 0 0 0 2px rgba(249, 115, 22, 0.3);
     }
 
-    /* Бейдж сердечек и статуса удара прямо внутри арены */
-    .arena-hud-top {
+    .status-chip {
       position: absolute;
       top: 8px;
       left: 10px;
-      right: 10px;
       z-index: 4;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      pointer-events: none;
-      gap: 8px;
-    }
-
-    .arena-wrapper.playing .arena-hud-top {
-      display: flex;
-    }
-
-    .hearts-arena-badge {
-      margin-left: auto;
-      background: rgba(11, 15, 25, 0.78);
-      border: 1px solid rgba(251, 113, 133, 0.35);
-      border-radius: 10px;
-      padding: 3px 8px;
-      font-size: 13px;
-      line-height: 1.2;
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      gap: 2px;
-    }
-
-    .heart-item {
-      transition: transform 0.2s ease, opacity 0.2s ease, filter 0.2s ease;
-    }
-
-    .heart-item.lost {
-      opacity: 0.25;
-      filter: grayscale(1);
-      transform: scale(0.85);
-    }
-
-    .status-chip {
-      background: rgba(11, 15, 25, 0.82);
+      background: rgba(11, 15, 25, 0.85);
       border: 1px solid rgba(251, 191, 36, 0.45);
       color: #fde68a;
       border-radius: 10px;
@@ -314,6 +276,7 @@
       font-size: 10.5px;
       font-weight: 800;
       opacity: 0;
+      pointer-events: none;
       transition: opacity 0.15s ease;
     }
 
@@ -383,7 +346,7 @@
 
     .overlay-actions {
       width: 100%;
-      max-width: 280px;
+      max-width: 285px;
       display: flex;
       flex-direction: column;
       gap: 7px;
@@ -413,8 +376,8 @@
       width: 100%;
       padding: 10px 12px;
       border-radius: 12px;
-      border: 1px solid rgba(244, 63, 94, 0.55);
-      background: linear-gradient(180deg, rgba(244, 63, 94, 0.22), rgba(244, 63, 94, 0.1));
+      border: 1px solid rgba(244, 63, 94, 0.6);
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.26), rgba(244, 63, 94, 0.12));
       color: #ffe4e6;
       font-size: 12.5px;
       font-weight: 800;
@@ -562,7 +525,7 @@
 
     .mode-toggle-btn.walls-on .mode-text { color: #fed7aa; }
 
-    /* Блок ежедневных заданий (Daily Quests) */
+    /* Блок ежедневных заданий */
     .quests-card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
@@ -724,22 +687,14 @@
 
     <!-- Игровое поле / Оверлей -->
     <div class="arena-wrapper" id="arenaWrapper">
-      <div class="arena-hud-top">
-        <div class="status-chip" id="statusChip">⏸ Стоп 1.0с</div>
-        <div class="hearts-arena-badge" id="arenaHearts">
-          <span class="heart-item" data-h="0">❤️</span>
-          <span class="heart-item" data-h="1">❤️</span>
-          <span class="heart-item" data-h="2">❤️</span>
-        </div>
-      </div>
-
+      <div class="status-chip" id="statusChip">⏸ Стоп 1.0с</div>
       <canvas id="gameCanvas"></canvas>
 
       <div class="overlay" id="startOverlay">
         <div class="snake-badge">🐍</div>
         <div class="overlay-title" id="overlayTitle">COIN SNAKE</div>
         <div class="overlay-desc" id="overlayDesc">
-          На старте <span class="hl-red">3 жизни (❤️❤️❤️)</span>. При ударе — <span class="hl-gold">1 сек стоп</span> и <span class="hl-green">3 сек мигающей защиты</span>.<br/>
+          На старте <span class="hl-red">3 жизни (❤️❤️❤️)</span>. При ударе — <span class="hl-gold">1 сек стоп</span> в месте контакта и <span class="hl-green">3 сек мигающей защиты</span>.<br/>
           От <span class="hl-gold">10 🪙</span> за забег открывается <span class="hl-green">Сейф</span>, а <span class="hl-orange">Стены x2</span> удваивают монеты!
         </div>
         <div class="overlay-actions">
@@ -832,7 +787,6 @@
       } catch (_) {}
     }
 
-    // DOM ссылки
     const arenaWrapper = document.getElementById("arenaWrapper");
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
@@ -860,14 +814,12 @@
     const safeVaultEl = document.getElementById("safeVault");
     const bestScoreEl = document.getElementById("bestScore");
     const heartsHudEl = document.getElementById("heartsHud");
-    const arenaHeartsEl = document.getElementById("arenaHearts");
     const statusChipEl = document.getElementById("statusChip");
     const progressFillEl = document.getElementById("progressFill");
     const progressPctEl = document.getElementById("progressPct");
     const questsListEl = document.getElementById("questsList");
     const toastEl = document.getElementById("toast");
 
-    // Сетка арены
     const COLS = 24;
     const ROWS = 16;
     const CELL = 20;
@@ -879,19 +831,17 @@
     canvas.height = LOGICAL_H * DPR;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-    // Параметры механик
     const BASE_STEP_MS = 255;
     const WITHDRAW_MIN = 100;
     const LIFE_COST = 25;
     const START_LIVES = 3;
     const MAX_LIVES = 3;
     const VAULT_UNLOCK_COINS = 10;
-    const HIT_STOP_MS = 1000;      // 1 секунда остановки после столкновения или укуса
-    const INVULN_MS = 3000;        // 3 секунды мигающей неуязвимости после остановки
+    const HIT_STOP_MS = 1000;
+    const INVULN_MS = 3000;
 
     let safeVault = Number(localStorage.getItem("cs_vault") || 0);
     let bestScore = Number(localStorage.getItem("cs_best") || 0);
-    let bonusLivesForNextRun = 0; // Докупленные сверх базовых 3 жизней (в рамках лимита 3)
     let wallsMode = false;
 
     const todayKey = new Date().toISOString().slice(0, 10);
@@ -924,7 +874,7 @@
       localStorage.setItem("cs_vault", String(safeVault));
     }
 
-    // Состояние забега
+    // Состояние игры и сохранённый прерванный забег для докупки жизни после 0 жизней
     let snake = [];
     let prevSnake = [];
     let dir = { x: 1, y: 0 };
@@ -940,8 +890,9 @@
     let vaultUnlockedInRun = false;
 
     let lives = START_LIVES;
-    let hitStopTimer = 0;      // Остаток 1-секундной остановки
-    let invulnTimer = 0;       // Остаток 3-секундной неуязвимости
+    let hitStopTimer = 0;
+    let invulnTimer = 0;
+    let pendingReviveSnapshot = null; // Позволяет докупить жизнь за 25 COIN даже после потери всех жизней
 
     let isRunning = false;
     let isPaused = false;
@@ -979,15 +930,6 @@
     function renderHeartsVisual(currentLives) {
       const safeCount = Math.max(0, Math.min(MAX_LIVES, currentLives));
       heartsHudEl.textContent = "❤️".repeat(safeCount) + "🖤".repeat(Math.max(0, MAX_LIVES - safeCount));
-
-      const items = arenaHeartsEl.querySelectorAll(".heart-item");
-      items.forEach((el, idx) => {
-        if (idx < safeCount) {
-          el.classList.remove("lost");
-        } else {
-          el.classList.add("lost");
-        }
-      });
     }
 
     function updateModeUI() {
@@ -1057,14 +999,15 @@
     }
 
     function updateBuyLifeButton() {
-      const effectiveLives = isRunning ? lives : START_LIVES;
-      if (effectiveLives >= MAX_LIVES || safeVault < LIFE_COST) {
-        buyLifeBtn.classList.add("hidden");
-        return;
-      }
-      if (!isRunning || isPaused) {
+      const canReviveAfterZero = !isRunning && pendingReviveSnapshot && safeVault >= LIFE_COST;
+      const canTopUpOnPause = isRunning && isPaused && lives < MAX_LIVES && safeVault >= LIFE_COST;
+
+      if (canReviveAfterZero) {
         buyLifeBtn.classList.remove("hidden");
-        buyLifeBtn.textContent = `❤ Купить жизнь за ${LIFE_COST} COIN (${effectiveLives}/${MAX_LIVES})`;
+        buyLifeBtn.textContent = `❤ Купить жизнь за ${LIFE_COST} COIN и спасти забег`;
+      } else if (canTopUpOnPause) {
+        buyLifeBtn.classList.remove("hidden");
+        buyLifeBtn.textContent = `❤ Докупить жизнь за ${LIFE_COST} COIN (${lives}/${MAX_LIVES})`;
       } else {
         buyLifeBtn.classList.add("hidden");
       }
@@ -1102,7 +1045,7 @@
 
       safeVaultEl.textContent = safeVault;
       bestScoreEl.textContent = bestScore;
-      renderHeartsVisual(isRunning ? lives : START_LIVES);
+      renderHeartsVisual(isRunning ? lives : (pendingReviveSnapshot ? 0 : START_LIVES));
 
       const pct = Math.min(100, Math.floor((safeVault / WITHDRAW_MIN) * 100));
       progressFillEl.style.width = `${pct}%`;
@@ -1216,28 +1159,57 @@
         return;
       }
 
-      if (isRunning && isPaused) {
-        if (lives >= MAX_LIVES) {
-          showToast(`Максимум жизней уже набран (${MAX_LIVES}/${MAX_LIVES})`);
-          return;
-        }
+      // Докупка жизни после исчерпания всех жизней (0/3): возвращаем забег в точку контакта
+      if (!isRunning && pendingReviveSnapshot) {
+        const snap = pendingReviveSnapshot;
+        pendingReviveSnapshot = null;
+
+        safeVault -= LIFE_COST;
+        saveVault();
+
+        snake = cloneSnake(snap.snake);
+        prevSnake = cloneSnake(snap.prevSnake);
+        dir = { ...snap.dir };
+        inputQueue = [];
+        coin = { ...snap.coin };
+        royalCoin = snap.royalCoin ? { ...snap.royalCoin } : null;
+        royalSpawnTimer = snap.royalSpawnTimer;
+        sessionCoins = snap.sessionCoins;
+        sessionVaulted = snap.sessionVaulted;
+        runStreak = snap.runStreak;
+        streakBonusEarned = snap.streakBonusEarned;
+        vaultUnlockedInRun = snap.vaultUnlockedInRun;
+
+        lives = 1;
+        hitStopTimer = HIT_STOP_MS;
+        invulnTimer = INVULN_MS;
+        accumulator = 0;
+        isRunning = true;
+        isPaused = false;
+
+        buyLifeBtn.classList.add("hidden");
+        startOverlay.classList.add("hidden");
+        arenaWrapper.classList.add("playing");
+        statusChipEl.textContent = "⏸ Стоп 1.0с • ❤ 1";
+        statusChipEl.classList.add("visible");
+        updateHUD();
+        haptic("success");
+        showToast(`❤ Жизнь куплена (-${LIFE_COST} COIN)! Стоп 1 сек, затем 3 сек защиты.`);
+
+        lastTime = performance.now();
+        cancelAnimationFrame(animFrameId);
+        animFrameId = requestAnimationFrame(gameLoop);
+        return;
+      }
+
+      // Докупка жизни на паузе (если меньше 3 жизней)
+      if (isRunning && isPaused && lives < MAX_LIVES) {
         safeVault -= LIFE_COST;
         saveVault();
         lives += 1;
         updateHUD();
         haptic("success");
-        showToast(`❤ Жизнь добавлена (-${LIFE_COST} COIN)! Всего жизней: ${lives}`);
-      } else if (!isRunning) {
-        if (START_LIVES + bonusLivesForNextRun >= MAX_LIVES) {
-          showToast(`Максимум жизней на старт: ${MAX_LIVES}`);
-          return;
-        }
-        safeVault -= LIFE_COST;
-        saveVault();
-        bonusLivesForNextRun += 1;
-        updateHUD();
-        haptic("success");
-        showToast(`❤ Бонусная жизнь куплена на старт (-${LIFE_COST} COIN)!`);
+        showToast(`❤ Жизнь добавлена (-${LIFE_COST} COIN). Жизней: ${lives}/${MAX_LIVES}`);
       }
     }
 
@@ -1276,6 +1248,14 @@
         return;
       }
 
+      // Если игрок начинает заново и сбрасывает незавершённый спас-снапшот, фиксируем его монеты при >= 10
+      if (pendingReviveSnapshot) {
+        if (pendingReviveSnapshot.vaultUnlockedInRun) {
+          saveVault();
+        }
+        pendingReviveSnapshot = null;
+      }
+
       if (sessionCoins > 0 && !vaultUnlockedInRun) {
         showToast("Незакреплённый пул (< 10 🪙) сгорел при новом старте!");
       }
@@ -1300,10 +1280,10 @@
       royalCoin = null;
       royalSpawnTimer = 6000;
 
-      lives = Math.min(MAX_LIVES, START_LIVES + bonusLivesForNextRun);
-      bonusLivesForNextRun = 0;
+      lives = START_LIVES;
       hitStopTimer = 0;
       invulnTimer = 0;
+      pendingReviveSnapshot = null;
       accumulator = 0;
       isRunning = true;
       isPaused = false;
@@ -1325,7 +1305,7 @@
       animFrameId = requestAnimationFrame(gameLoop);
     }
 
-    function finishRun(reason = "gameover") {
+    function finishRun(reason = "gameover", allowRevive = false) {
       isRunning = false;
       isPaused = false;
       hitStopTimer = 0;
@@ -1337,6 +1317,24 @@
 
       const totalRun = getTotalRunCoins();
       const lostUnvaulted = !vaultUnlockedInRun ? sessionCoins : 0;
+
+      if (allowRevive && safeVault >= LIFE_COST) {
+        pendingReviveSnapshot = {
+          snake: cloneSnake(snake),
+          prevSnake: cloneSnake(prevSnake),
+          dir: { ...dir },
+          coin: { ...coin },
+          royalCoin: royalCoin ? { ...royalCoin } : null,
+          royalSpawnTimer,
+          sessionCoins,
+          sessionVaulted,
+          runStreak,
+          streakBonusEarned,
+          vaultUnlockedInRun
+        };
+      } else {
+        pendingReviveSnapshot = null;
+      }
 
       sessionCoins = 0;
       sessionVaulted = 0;
@@ -1350,11 +1348,12 @@
         const paidOut = safeVault;
         safeVault = 0;
         saveVault();
+        pendingReviveSnapshot = null;
         updateHUD();
         overlayTitle.textContent = "ЗАЯВКА НА ВЫВОД";
         overlayDesc.innerHTML =
           `Из Накопительного сейфа оформлено к выводу: <span class="hl-gold">${paidOut} COIN</span>!<br/>` +
-          `Можете сразу начать новый забег с <span class="hl-red">3 жизнями</span>.`;
+          `Можете сразу начать новый забег с <span class="hl-red">3 жизнями (❤️❤️❤️)</span>.`;
         startBtn.textContent = "▶ ИГРАТЬ СНОВА";
         haptic("success");
       } else {
@@ -1363,70 +1362,56 @@
           bite: "УКУС СЕБЯ",
           gameover: "ИГРА ОКОНЧЕНА"
         };
+        const reviveHint = pendingReviveSnapshot
+          ? `<br/><span class="hl-gold">Можно докупить жизнь за ${LIFE_COST} COIN и продолжить этот забег!</span>`
+          : "";
         overlayTitle.textContent = titleMap[reason] || "ИГРА ОКОНЧЕНА";
         overlayDesc.innerHTML =
           `Результат забега: <span class="hl-gold">${totalRun} COIN</span> (серия: <span class="hl-green">${runStreak}</span>).<br/>` +
           (vaultUnlockedInRun
-            ? `Все монеты сохранены в <span class="hl-green">Сейфе (${safeVault} COIN)</span>!`
-            : `Сгорело <span class="hl-red">${lostUnvaulted} 🪙</span> (до открытия Сейфа не хватило ${VAULT_UNLOCK_COINS - lostUnvaulted} 🪙).`);
+            ? `Монеты закреплены в <span class="hl-green">Сейфе (${safeVault} COIN)</span>.`
+            : `Сгорело <span class="hl-red">${lostUnvaulted} 🪙</span> (до открытия Сейфа не хватило ${VAULT_UNLOCK_COINS - lostUnvaulted} 🪙).`) +
+          reviveHint;
         startBtn.textContent = "▶ ИГРАТЬ ЕЩЁ РАЗ";
         haptic("error");
       }
     }
 
-    function triggerHitAndRecover(reason) {
+    function triggerHitAndRecover(reason, impactPos = null) {
       lives -= 1;
       updateHUD();
       haptic("error");
 
+      // Фиксируем голову ровно в точке удара/укуса (без переноса на середину или другой край)
+      if (impactPos) {
+        snake[0] = { x: impactPos.x, y: impactPos.y };
+        prevSnake = cloneSnake(snake);
+      }
+
       if (lives <= 0) {
-        finishRun(reason);
+        finishRun(reason, true);
         return;
       }
 
-      // Останавливаем движение на 1 секунду, затем включаем мигающую неуязвимость на 3 секунды
       hitStopTimer = HIT_STOP_MS;
       invulnTimer = INVULN_MS;
       accumulator = 0;
       inputQueue = [];
 
-      // При ударе о стену возвращаем змейку внутрь арены
+      // При ударе о стену разворачиваем направление в сторону поля, чтобы после 1-секундной остановки змейка пошла внутрь арены
       if (reason === "wall") {
-        const cx = Math.floor(COLS / 2);
-        const cy = Math.floor(ROWS / 2);
-        const len = snake.length;
-        snake = [];
-        for (let i = 0; i < len; i++) {
-          snake.push({ x: (cx - i + COLS) % COLS, y: cy });
-        }
-        prevSnake = cloneSnake(snake);
-        dir = { x: 1, y: 0 };
-      } else if (reason === "bite") {
-        // При укусе отводим голову в свободную соседнюю клетку, чтобы избежать мгновенного повторного касания
-        const candidates = [
-          { x: 1, y: 0 },
-          { x: -1, y: 0 },
-          { x: 0, y: 1 },
-          { x: 0, y: -1 }
-        ];
-        for (const c of candidates) {
-          const nx = (snake[0].x + c.x + COLS) % COLS;
-          const ny = (snake[0].y + c.y + ROWS) % ROWS;
-          if (!snake.some(seg => seg.x === nx && seg.y === ny)) {
-            dir = c;
-            snake[0] = { x: nx, y: ny };
-            break;
-          }
-        }
-        prevSnake = cloneSnake(snake);
+        if (snake[0].x === 0 && dir.x < 0) dir = { x: 0, y: -1 };
+        else if (snake[0].x === COLS - 1 && dir.x > 0) dir = { x: 0, y: 1 };
+        else if (snake[0].y === 0 && dir.y < 0) dir = { x: 1, y: 0 };
+        else if (snake[0].y === ROWS - 1 && dir.y > 0) dir = { x: -1, y: 0 };
       }
 
-      statusChipEl.textContent = `⏸ Стоп 1.0с • Осталось ❤ ${lives}`;
+      statusChipEl.textContent = `⏸ Стоп 1.0с • ❤ ${lives}`;
       statusChipEl.classList.add("visible");
       showToast(
         reason === "wall"
-          ? `🧱 Удар о стену! Стоп 1 сек, затем 3 сек защиты. Жизней: ${lives}`
-          : `🐍 Укус! Стоп 1 сек, затем 3 сек защиты. Жизней: ${lives}`
+          ? `🧱 Стоп в точке удара 1 сек, затем 3 сек защиты. Жизней: ${lives}`
+          : `🐍 Стоп при укусе 1 сек, затем 3 сек защиты. Жизней: ${lives}`
       );
     }
 
@@ -1437,25 +1422,45 @@
         dir = inputQueue.shift();
       }
 
-      const rawX = snake[0].x + dir.x;
-      const rawY = snake[0].y + dir.y;
+      let rawX = snake[0].x + dir.x;
+      let rawY = snake[0].y + dir.y;
 
-      if (wallsMode && (rawX < 0 || rawX >= COLS || rawY < 0 || rawY >= ROWS)) {
-        if (invulnTimer <= 0) {
-          triggerHitAndRecover("wall");
+      const hitWall = rawX < 0 || rawX >= COLS || rawY < 0 || rawY >= ROWS;
+
+      if (hitWall) {
+        const clampedX = Math.max(0, Math.min(COLS - 1, rawX));
+        const clampedY = Math.max(0, Math.min(ROWS - 1, rawY));
+
+        if (wallsMode && invulnTimer <= 0) {
+          triggerHitAndRecover("wall", { x: clampedX, y: clampedY });
           return;
+        }
+
+        // Если включён режим «Сквозь стены» или активна неуязвимость — держимся у границы без прыжка на середину
+        if (invulnTimer > 0 && wallsMode) {
+          rawX = clampedX;
+          rawY = clampedY;
+          if (clampedX === 0 || clampedX === COLS - 1) {
+            dir = { x: 0, y: dir.y || 1 };
+            rawX = clampedX;
+            rawY = Math.max(0, Math.min(ROWS - 1, snake[0].y + dir.y));
+          } else if (clampedY === 0 || clampedY === ROWS - 1) {
+            dir = { x: dir.x || 1, y: 0 };
+            rawX = Math.max(0, Math.min(COLS - 1, snake[0].x + dir.x));
+            rawY = clampedY;
+          }
+        } else {
+          rawX = (rawX + COLS) % COLS;
+          rawY = (rawY + ROWS) % ROWS;
         }
       }
 
-      const head = {
-        x: (rawX + COLS) % COLS,
-        y: (rawY + ROWS) % ROWS
-      };
+      const head = { x: rawX, y: rawY };
 
       const bodyToCheck = snake.slice(0, snake.length - 1);
       if (bodyToCheck.some(seg => seg.x === head.x && seg.y === head.y)) {
         if (invulnTimer <= 0) {
-          triggerHitAndRecover("bite");
+          triggerHitAndRecover("bite", head);
           return;
         }
       }
@@ -1570,17 +1575,18 @@
         ctx.restore();
       }
 
-      // Мигающая неуязвимость в течение 3 секунд
+      // Мигающая неуязвимость на 3 секунды после остановки
       if (invulnTimer > 0 && Math.floor(now / 95) % 2 === 0) {
         return;
       }
 
+      // При остановке на 1 секунду змейка стоит неподвижно точно на текущих координатах (alpha = 1)
       const effectiveAlpha = hitStopTimer > 0 ? 1 : alpha;
       const renderPoints = snake.map((curr, idx) => {
         const prev = prevSnake[idx] || curr;
         return {
-          x: lerpWrap(prev.x, curr.x, effectiveAlpha, COLS),
-          y: lerpWrap(prev.y, curr.y, effectiveAlpha, ROWS)
+          x: hitStopTimer > 0 ? curr.x : lerpWrap(prev.x, curr.x, effectiveAlpha, COLS),
+          y: hitStopTimer > 0 ? curr.y : lerpWrap(prev.y, curr.y, effectiveAlpha, ROWS)
         };
       });
 
@@ -1641,7 +1647,7 @@
       if (hitStopTimer > 0) {
         hitStopTimer = Math.max(0, hitStopTimer - dt);
         const secLeft = (hitStopTimer / 1000).toFixed(1);
-        statusChipEl.textContent = `⏸ Стоп ${secLeft}с • Осталось ❤ ${lives}`;
+        statusChipEl.textContent = `⏸ Стоп ${secLeft}с • ❤ ${lives}`;
         statusChipEl.classList.add("visible");
         draw(1, now);
         animFrameId = requestAnimationFrame(gameLoop);
@@ -1750,7 +1756,7 @@
         haptic("light");
       } else {
         if (safeVault >= WITHDRAW_MIN) {
-          finishRun("withdraw");
+          finishRun("withdraw", false);
         } else {
           showToast(`В Сейфе нужно от 100 COIN для вывода (сейчас ${safeVault})`);
           haptic("warning");
@@ -1769,7 +1775,7 @@
         haptic("warning");
         return;
       }
-      finishRun("withdraw");
+      finishRun("withdraw", false);
     });
 
     updateModeUI();
