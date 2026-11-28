@@ -1,946 +1,880 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Coin Snake — Telegram Mini App</title>
-    <!-- Telegram WebApp SDK -->
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Шрифт Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Coin Snake — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-main: #0b0f19;
+      --bg-card: #131a2a;
+      --bg-card-inner: #0e1422;
+      --bg-btn: #182236;
+      --bg-btn-active: #23324f;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(245, 184, 46, 0.35);
+      --border-green: rgba(16, 185, 129, 0.35);
+      --text-main: #f3f6fc;
+      --text-muted: #8b9bb4;
+      --gold: #f5b82e;
+      --green: #10b981;
+      --green-dark: #059669;
+      --purple: #6366f1;
+    }
 
-    <style>
-        :root {
-            --bg-primary: #0b0f19;
-            --bg-surface: #131a2a;
-            --bg-surface-light: #1c253b;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --gold: #fbbf24;
-            --gold-dark: #d97706;
-            --emerald: #10b981;
-        }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
 
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            -webkit-user-select: none;
-        }
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      overflow-x: hidden;
+    }
 
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background-color: var(--bg-primary);
-            color: var(--text-main);
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            touch-action: none;
-        }
+    body {
+      display: flex;
+      justify-content: center;
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(14px + env(safe-area-inset-bottom, 0px));
+    }
 
-        /* Игровое поле Canvas */
-        #game-canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-            border-radius: 16px;
-        }
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
 
-        /* Анимация пульсации кнопки вывода при достижении 100 монет */
-        @keyframes goldPulse {
-            0%, 100% {
-                box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55), 0 8px 20px -4px rgba(245, 158, 11, 0.5);
-                transform: scale(1);
-            }
-            50% {
-                box-shadow: 0 0 0 8px rgba(251, 191, 36, 0), 0 10px 25px -3px rgba(245, 158, 11, 0.7);
-                transform: scale(1.015);
-            }
-        }
+    /* Верхние 3 карточки статистики */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
 
-        .withdraw-ready {
-            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #10b981 100%);
-            color: #090d16;
-            animation: goldPulse 2s infinite ease-in-out;
-        }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+    }
 
-        .pause-mode {
-            background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-            border: 1.5px solid rgba(148, 163, 184, 0.28);
-            color: #e2e8f0;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-        }
+    .stat-card.gold-border {
+      border-color: var(--border-gold);
+    }
 
-        /* Крупные тактильные кнопки D-Pad */
-        .dpad-btn {
-            background: linear-gradient(180deg, #1e293b 0%, #111827 100%);
-            border: 1.5px solid rgba(255, 255, 255, 0.12);
-            box-shadow: 0 6px 0 #070b14, 0 8px 16px rgba(0, 0, 0, 0.45);
-            transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.1s ease;
-        }
+    .stat-card.green-border {
+      border-color: var(--border-green);
+    }
 
-        .dpad-btn:active, .dpad-btn.pressed {
-            transform: translateY(4px);
-            box-shadow: 0 2px 0 #070b14, 0 4px 8px rgba(0, 0, 0, 0.4);
-            background: linear-gradient(180deg, #283548 0%, #172033 100%);
-            border-color: rgba(251, 191, 36, 0.5);
-        }
+    .stat-label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 6px;
+    }
 
-        /* Модальные окна */
-        @keyframes modalPop {
-            from { opacity: 0; transform: scale(0.92) translateY(10px); }
-            to { opacity: 1; transform: scale(1) translateY(0); }
-        }
-        .modal-card {
-            animation: modalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-    </style>
+    .stat-label .sub-green {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .stat-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .stat-num {
+      font-size: clamp(20px, 5.5vw, 24px);
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .stat-num.gold {
+      color: var(--gold);
+    }
+
+    .stat-num.green {
+      color: var(--green);
+    }
+
+    .stat-unit {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .stat-unit.gold {
+      color: var(--gold);
+    }
+
+    .stat-sub {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .stat-sub b {
+      color: var(--text-main);
+    }
+
+    /* Прогресс-бар до вывода */
+    .progress-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 7px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      min-width: 40px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .progress-pct {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Игровая арена / стартовый экран — без обрезки контента */
+    .arena-wrapper {
+      position: relative;
+      width: 100%;
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      min-height: 250px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 11;
+      max-height: 300px;
+    }
+
+    /* Стартовый и финальный оверлей */
+    .overlay {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      padding: 18px 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: radial-gradient(circle at top, rgba(245, 184, 46, 0.08), transparent 65%), var(--bg-card-inner);
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .arena-wrapper.playing canvas#gameCanvas {
+      display: block;
+    }
+
+    .arena-wrapper:not(.playing) canvas#gameCanvas {
+      display: none;
+    }
+
+    .snake-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 8px 20px rgba(245, 158, 11, 0.28);
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .overlay-title {
+      font-size: clamp(20px, 6vw, 24px);
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      line-height: 1.15;
+    }
+
+    .overlay-desc {
+      font-size: clamp(13px, 3.6vw, 14px);
+      line-height: 1.45;
+      color: #c2cde0;
+      max-width: 310px;
+      margin-bottom: 16px;
+    }
+
+    .overlay-desc .hl-green {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .overlay-desc .hl-gold {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .btn-start {
+      width: 100%;
+      max-width: 240px;
+      padding: 13px 18px;
+      border: none;
+      border-radius: 13px;
+      background: linear-gradient(180deg, #10b981, #059669);
+      color: #04130d;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .btn-start:active {
+      transform: scale(0.97);
+    }
+
+    /* Кнопка вывода */
+    .btn-withdraw {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-withdraw.ready {
+      background: linear-gradient(180deg, rgba(245, 184, 46, 0.2), rgba(245, 184, 46, 0.08));
+      border-color: var(--gold);
+      color: #ffe08a;
+    }
+
+    .btn-withdraw:active {
+      transform: scale(0.99);
+    }
+
+    /* Крупный D-Pad */
+    .dpad {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dpad-btn {
+      background: var(--bg-btn);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.08s ease, transform 0.08s ease;
+    }
+
+    .dpad-btn:active,
+    .dpad-btn.pressed {
+      background: var(--bg-btn-active);
+      transform: scale(0.98);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .dpad-wide {
+      width: 100%;
+      height: 46px;
+    }
+
+    .dpad-middle {
+      display: grid;
+      grid-template-columns: 1fr 84px 1fr;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .dpad-tall {
+      height: 76px;
+    }
+
+    .wrap-badge {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    .wrap-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .wrap-text {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      line-height: 1.2;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    /* Уведомление-тост */
+    .toast {
+      position: fixed;
+      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
 </head>
-<body class="flex flex-col justify-between max-w-md mx-auto h-full px-3 pt-2.5 pb-3">
-
-    <!-- 1. ВЕРХНЯЯ ПАНЕЛЬ СТАТИСТИКИ И ПРОГРЕССА -->
-    <header class="flex flex-col gap-2 shrink-0">
-        <div class="grid grid-cols-3 gap-2">
-            <!-- Текущие монеты -->
-            <div class="bg-[#131a2a] border border-amber-400/25 rounded-2xl px-2.5 py-2 flex flex-col justify-center shadow-sm">
-                <div class="flex items-center gap-1 text-[11px] font-semibold text-slate-400">
-                    <span class="text-amber-400">🪙</span> Монеты
-                </div>
-                <div class="flex items-baseline gap-1 mt-0.5">
-                    <span id="coin-count" class="text-lg font-extrabold text-amber-400 tracking-tight">0</span>
-                    <span class="text-[11px] font-semibold text-slate-500">/ 100</span>
-                </div>
-            </div>
-
-            <!-- Скорость (+10% каждые 10 монет) -->
-            <div class="bg-[#131a2a] border border-emerald-400/20 rounded-2xl px-2.5 py-2 flex flex-col justify-center shadow-sm">
-                <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400">
-                    <span>⚡ Скорость</span>
-                    <span id="speed-step-label" class="text-[10px] text-emerald-400">0/10</span>
-                </div>
-                <div class="flex items-center justify-between mt-0.5">
-                    <span id="speed-multiplier" class="text-lg font-extrabold text-emerald-400 tracking-tight">x1.00</span>
-                </div>
-                <!-- Мини-полоска до следующего +10% -->
-                <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden mt-1">
-                    <div id="speed-progress-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-200" style="width: 0%;"></div>
-                </div>
-            </div>
-
-            <!-- Выведено всего / Рекорд -->
-            <div class="bg-[#131a2a] border border-white/10 rounded-2xl px-2.5 py-2 flex flex-col justify-center shadow-sm">
-                <div class="flex items-center justify-between text-[11px] font-semibold text-slate-400">
-                    <span>🏦 Баланс</span>
-                </div>
-                <div class="flex items-baseline gap-1 mt-0.5">
-                    <span id="total-withdrawn" class="text-lg font-extrabold text-white tracking-tight">0</span>
-                    <span class="text-[10px] text-amber-400 font-bold">COIN</span>
-                </div>
-                <div class="text-[10px] text-slate-500 truncate">
-                    Рекорд: <span id="best-score" class="text-slate-300 font-semibold">0</span>
-                </div>
-            </div>
+<body>
+  <div class="app">
+    <!-- Верхняя панель статистики -->
+    <div class="stats-grid">
+      <div class="stat-card gold-border">
+        <div class="stat-label">🪙 Монеты</div>
+        <div class="stat-value-row">
+          <span class="stat-num gold" id="sessionCoins">0</span>
+          <span class="stat-unit">/ 100</span>
         </div>
+      </div>
 
-        <!-- Полоса прогресса до разблокировки вывода (100 монет) -->
-        <div class="bg-[#131a2a] border border-white/5 rounded-xl px-3 py-1.5 flex items-center gap-2.5">
-            <span class="text-[11px] font-bold text-amber-400 whitespace-nowrap" id="withdraw-goal-label">До вывода: 100 🪙</span>
-            <div class="flex-1 h-2 bg-slate-800/90 rounded-full overflow-hidden p-0.5">
-                <div id="withdraw-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 rounded-full transition-all duration-300" style="width: 0%;"></div>
-            </div>
-            <span id="withdraw-percent" class="text-[11px] font-bold text-slate-400 w-8 text-right">0%</span>
+      <div class="stat-card green-border">
+        <div class="stat-label">⚡ Скорость <span class="sub-green" id="speedTier">0/10</span></div>
+        <div class="stat-value-row">
+          <span class="stat-num green" id="speedMult">x1.00</span>
         </div>
-    </header>
+      </div>
 
-    <!-- 2. ИГРОВОЕ ПОЛЕ CANVAS -->
-    <main class="relative flex-1 min-h-0 my-2 flex items-center justify-center">
-        <div id="canvas-wrapper" class="relative w-full h-full max-h-full aspect-square mx-auto bg-[#0f1624] rounded-2xl border-2 border-slate-800 shadow-2xl overflow-hidden">
-            <canvas id="game-canvas"></canvas>
-
-            <!-- Всплывающий индикатор ускорения (+10%) -->
-            <div id="speedup-banner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-emerald-500/90 text-slate-950 font-extrabold text-xs tracking-wide shadow-lg opacity-0 transition-all duration-300 scale-90">
-                ⚡ СКОРОСТЬ +10%!
-            </div>
-
-            <!-- Стартовый экран поверх Canvas -->
-            <div id="start-overlay" class="absolute inset-0 bg-[#0b0f19]/85 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center z-10">
-                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-3xl shadow-lg shadow-amber-500/30 mb-3">
-                    🐍
-                </div>
-                <h1 class="text-xl font-black tracking-tight text-white">COIN SNAKE</h1>
-                <p class="text-xs text-slate-300 mt-1.5 max-w-[255px] leading-relaxed">
-                    Собирай золотые монетки и проходи <span class="text-emerald-400 font-bold">сквозь стены</span>! Каждые <span class="text-emerald-400 font-bold">10 монет</span> скорость растёт на <span class="text-emerald-400 font-bold">10%</span>. Набери <span class="text-amber-400 font-bold">100 монет</span> для вывода.
-                </p>
-                <button id="start-game-btn" class="mt-4 w-full max-w-[220px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-emerald-500/25 active:scale-95 transition">
-                    ▶ НАЧАТЬ ИГРУ
-                </button>
-            </div>
+      <div class="stat-card">
+        <div class="stat-label">🏦 Баланс</div>
+        <div class="stat-value-row">
+          <span class="stat-num" id="totalBalance">0</span>
+          <span class="stat-unit gold">COIN</span>
         </div>
-    </main>
+        <div class="stat-sub">Рекорд: <b id="bestScore">0</b></div>
+      </div>
+    </div>
 
-    <!-- 3. КРУПНАЯ КНОПКА «ОСТАНОВИТЬ И ВЫВЕСТИ» / «ПАУЗА» + УПРАВЛЕНИЕ D-PAD -->
-    <footer class="shrink-0 flex flex-col gap-2">
-        <!-- Главная кнопка действия (Пауза до 100 монет / Вывод от 100 монет) -->
-        <button id="action-stop-withdraw-btn" class="w-full py-3.5 px-4 rounded-2xl pause-mode font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
-            <span id="action-btn-icon" class="text-base">⏸</span>
-            <span id="action-btn-text">Остановить и вывести (от 100 🪙)</span>
+    <!-- Прогресс до вывода -->
+    <div class="progress-box">
+      <div class="progress-label">До вывода: 100 🪙</div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="progress-pct" id="progressPct">0%</div>
+    </div>
+
+    <!-- Игровое поле / Оверлей старта -->
+    <div class="arena-wrapper" id="arenaWrapper">
+      <canvas id="gameCanvas" width="384" height="264"></canvas>
+
+      <div class="overlay" id="startOverlay">
+        <div class="snake-badge">🐍</div>
+        <div class="overlay-title" id="overlayTitle">COIN SNAKE</div>
+        <div class="overlay-desc" id="overlayDesc">
+          Собирай золотые монетки и проходи <span class="hl-green">сквозь стены</span>!
+          Каждые <span class="hl-green">10 монет</span> скорость растёт на <span class="hl-green">10%</span>.
+          Набери <span class="hl-gold">100 монет</span> для вывода.
+        </div>
+        <button class="btn-start" id="startBtn">▶ НАЧАТЬ ИГРУ</button>
+      </div>
+    </div>
+
+    <!-- Кнопка остановки и вывода -->
+    <button class="btn-withdraw" id="withdrawBtn">
+      ⏸ Остановить и вывести (от 100 🪙)
+    </button>
+
+    <!-- D-Pad управление -->
+    <div class="dpad">
+      <button class="dpad-btn dpad-wide" data-dir="UP" aria-label="Вверх">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+      </button>
+
+      <div class="dpad-middle">
+        <button class="dpad-btn dpad-tall" data-dir="LEFT" aria-label="Влево">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
         </button>
 
-        <!-- Крупные тактильные клавиши управления: Вверх/Вниз вытянуты по ширине, Влево/Вправо вытянуты по высоте -->
-        <div class="w-full max-w-[340px] mx-auto pt-0.5 pb-1 flex flex-col gap-1.5">
-            <!-- ВВЕРХ (широкая по горизонтали) -->
-            <button data-dir="UP" class="dpad-btn w-full h-11 rounded-2xl flex items-center justify-center text-white active:text-amber-400" aria-label="Вверх">
-                <svg class="w-7 h-7 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
-                </svg>
-            </button>
-
-            <!-- Средний ряд: ВЛЕВО (высокая по вертикали), центр, ВПРАВО (высокая по вертикали) -->
-            <div class="grid grid-cols-[1fr_76px_1fr] gap-2 items-stretch">
-                <button data-dir="LEFT" class="dpad-btn w-full h-20 rounded-2xl flex items-center justify-center text-white active:text-amber-400" aria-label="Влево">
-                    <svg class="w-8 h-8 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                    </svg>
-                </button>
-
-                <!-- Центральная информационная плашка порталов -->
-                <div class="rounded-2xl bg-[#131a2a]/80 border border-white/10 flex flex-col items-center justify-center text-center px-1 pointer-events-none">
-                    <span class="text-base leading-none">🌀</span>
-                    <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400 mt-1">Сквозь<br>стены</span>
-                </div>
-
-                <button data-dir="RIGHT" class="dpad-btn w-full h-20 rounded-2xl flex items-center justify-center text-white active:text-amber-400" aria-label="Вправо">
-                    <svg class="w-8 h-8 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                    </svg>
-                </button>
-            </div>
-
-            <!-- ВНИЗ (широкая по горизонтали) -->
-            <button data-dir="DOWN" class="dpad-btn w-full h-11 rounded-2xl flex items-center justify-center text-white active:text-amber-400" aria-label="Вниз">
-                <svg class="w-7 h-7 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-                </svg>
-            </button>
+        <div class="wrap-badge">
+          <div class="wrap-icon">🌀</div>
+          <div class="wrap-text">СКВОЗЬ<br />СТЕНЫ</div>
         </div>
-    </footer>
 
-    <!-- МОДАЛЬНОЕ ОКНО: ПАУЗА (КОГДА МЕНЬШЕ 100 МОНЕТ) -->
-    <div id="pause-modal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="modal-card w-full max-w-xs bg-[#131a2a] border border-white/15 rounded-3xl p-5 text-center shadow-2xl">
-            <div class="w-12 h-12 rounded-2xl bg-slate-800 text-amber-400 flex items-center justify-center text-2xl mx-auto mb-3">
-                ⏸
-            </div>
-            <h2 class="text-lg font-extrabold text-white">Игра на паузе</h2>
-            <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
-                У вас сейчас <span id="pause-coins-now" class="text-amber-400 font-bold">0</span> монет. Минимальный порог для вывода — <span class="text-white font-bold">100 монет</span>.
-            </p>
-            <div class="mt-3 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs font-semibold text-amber-300">
-                Осталось собрать: <span id="pause-coins-left" class="font-extrabold">100</span> 🪙
-            </div>
-            <button id="resume-btn" class="mt-4 w-full py-3.5 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm tracking-wide active:scale-95 transition">
-                ▶ ПРОДОЛЖИТЬ ИГРУ
-            </button>
-        </div>
+        <button class="dpad-btn dpad-tall" data-dir="RIGHT" aria-label="Вправо">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <button class="dpad-btn dpad-wide" data-dir="DOWN" aria-label="Вниз">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
     </div>
+  </div>
 
-    <!-- МОДАЛЬНОЕ ОКНО: ВЫВОД МОНЕТ (ОТ 100 МОНЕТ) -->
-    <div id="withdraw-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="modal-card w-full max-w-sm bg-[#131a2a] border border-amber-400/30 rounded-3xl p-5 shadow-2xl">
-            <div class="flex items-center justify-between mb-3">
-                <div class="flex items-center gap-2">
-                    <span class="text-2xl">💰</span>
-                    <h2 class="text-lg font-extrabold text-white">Вывод монет</h2>
-                </div>
-                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold">Доступно</span>
-            </div>
+  <div class="toast" id="toast"></div>
 
-            <div class="p-3.5 rounded-2xl bg-[#0b0f19] border border-amber-400/20 flex items-center justify-between mb-3">
-                <span class="text-xs text-slate-400 font-medium">Сумма к выводу:</span>
-                <span class="text-xl font-black text-amber-400"><span id="withdraw-amount-display">100</span> 🪙</span>
-            </div>
+  <script>
+    // Инициализация Telegram WebApp
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (typeof tg.requestFullscreen === "function") {
+        try { tg.requestFullscreen(); } catch (_) {}
+      }
+      if (typeof tg.disableVerticalSwipes === "function") {
+        try { tg.disableVerticalSwipes(); } catch (_) {}
+      }
+      if (tg.setHeaderColor) tg.setHeaderColor("#0b0f19");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#0b0f19");
+    }
 
-            <!-- Выбор способа вывода -->
-            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Куда зачислить монеты:</label>
-            <div class="grid grid-cols-2 gap-2 mb-3">
-                <button type="button" data-method="tg_wallet" class="withdraw-method-btn py-2.5 px-3 rounded-xl border-2 border-amber-400 bg-amber-400/10 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-                    <span>💎</span> Telegram Wallet
-                </button>
-                <button type="button" data-method="ton_address" class="withdraw-method-btn py-2.5 px-3 rounded-xl border border-slate-700 bg-[#0b0f19] text-slate-400 text-xs font-bold flex items-center justify-center gap-1.5">
-                    <span>🔗</span> TON Адрес
-                </button>
-            </div>
-
-            <input id="wallet-input" type="text" placeholder="Ваш @username или TON-кошелек" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0b0f19] border border-slate-700 focus:border-amber-400 focus:outline-none text-xs text-white placeholder-slate-500 mb-4" />
-
-            <div class="grid grid-cols-2 gap-2.5">
-                <button id="cancel-withdraw-btn" class="py-3 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs active:scale-95 transition">
-                    Вернуться в игру
-                </button>
-                <button id="confirm-withdraw-btn" class="py-3 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 text-slate-950 font-extrabold text-xs shadow-lg shadow-amber-500/20 active:scale-95 transition">
-                    Подтвердить вывод
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- МОДАЛЬНОЕ ОКНО: GAME OVER -->
-    <div id="gameover-modal" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="modal-card w-full max-w-xs bg-[#131a2a] border border-rose-500/30 rounded-3xl p-5 text-center shadow-2xl">
-            <div class="w-14 h-14 rounded-2xl bg-rose-500/15 text-rose-400 flex items-center justify-center text-3xl mx-auto mb-3">
-                💥
-            </div>
-            <h2 class="text-xl font-black text-white">Игра окончена!</h2>
-            <p id="gameover-reason" class="text-xs text-slate-400 mt-1">Вы врезались в препятствие</p>
-
-            <div class="grid grid-cols-2 gap-2 my-4">
-                <div class="p-2.5 rounded-2xl bg-[#0b0f19] border border-white/5">
-                    <div class="text-[11px] text-slate-400">Собрано</div>
-                    <div class="text-lg font-extrabold text-amber-400 mt-0.5"><span id="go-coins">0</span> 🪙</div>
-                </div>
-                <div class="p-2.5 rounded-2xl bg-[#0b0f19] border border-white/5">
-                    <div class="text-[11px] text-slate-400">Макс. скорость</div>
-                    <div class="text-lg font-extrabold text-emerald-400 mt-0.5" id="go-speed">x1.00</div>
-                </div>
-            </div>
-
-            <button id="restart-game-btn" class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-sm tracking-wide shadow-lg shadow-emerald-500/20 active:scale-95 transition">
-                🔄 ИГРАТЬ СНОВА
-            </button>
-        </div>
-    </div>
-
-    <!-- ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ (TOAST) -->
-    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 font-extrabold text-xs shadow-xl transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none flex items-center gap-2 whitespace-nowrap">
-        <span id="toast-icon">✅</span>
-        <span id="toast-text">Успешно!</span>
-    </div>
-
-    <script>
-        /**
-         * 1. ИНИЦИАЛИЗАЦИЯ TELEGRAM WEBAPP SDK
-         */
-        const tg = window.Telegram?.WebApp;
-        if (tg) {
-            tg.ready();
-            tg.expand();
-            // Устанавливаем цвет шапки Telegram под стиль игры
-            try {
-                tg.setHeaderColor('#0b0f19');
-                tg.setBackgroundColor('#0b0f19');
-            } catch (e) {}
+    function haptic(type = "light") {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (type === "success" || type === "error" || type === "warning") {
+          tg.HapticFeedback.notificationOccurred(type);
+        } else {
+          tg.HapticFeedback.impactOccurred(type);
         }
+      } catch (_) {}
+    }
 
-        function triggerHaptic(type = 'light') {
-            try {
-                if (!tg?.HapticFeedback) return;
-                if (type === 'success' || type === 'error' || type === 'warning') {
-                    tg.HapticFeedback.notificationOccurred(type);
-                } else {
-                    tg.HapticFeedback.impactOccurred(type);
-                }
-            } catch (e) {}
-        }
+    // Элементы интерфейса
+    const arenaWrapper = document.getElementById("arenaWrapper");
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const startOverlay = document.getElementById("startOverlay");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayDesc = document.getElementById("overlayDesc");
+    const startBtn = document.getElementById("startBtn");
+    const withdrawBtn = document.getElementById("withdrawBtn");
 
-        // Автоподстановка @username из Telegram в поле вывода
-        const walletInput = document.getElementById('wallet-input');
-        if (tg?.initDataUnsafe?.user?.username) {
-            walletInput.value = '@' + tg.initDataUnsafe.user.username;
-        }
+    const sessionCoinsEl = document.getElementById("sessionCoins");
+    const speedTierEl = document.getElementById("speedTier");
+    const speedMultEl = document.getElementById("speedMult");
+    const totalBalanceEl = document.getElementById("totalBalance");
+    const bestScoreEl = document.getElementById("bestScore");
+    const progressFillEl = document.getElementById("progressFill");
+    const progressPctEl = document.getElementById("progressPct");
+    const toastEl = document.getElementById("toast");
 
-        /**
-         * 2. КОНСТАНТЫ И СОСТОЯНИЕ ИГРЫ
-         */
-        const GRID_SIZE = 20;          // Поле 20x20 клеток
-        const BASE_STEP_MS = 165;      // Базовый интервал шага (мс) на скорости x1.0
-        const MIN_WITHDRAW_COINS = 100;
+    // Параметры сетки (384x264 -> 24x16.5 => 24x16 клеток по 16px)
+    const CELL = 16;
+    const COLS = 24;
+    const ROWS = 16;
+    canvas.width = COLS * CELL;
+    canvas.height = ROWS * CELL;
 
-        const canvas = document.getElementById('game-canvas');
-        const ctx = canvas.getContext('2d');
+    const BASE_STEP_MS = 165;
+    const WITHDRAW_MIN = 100;
 
-        let gameState = {
-            status: 'IDLE', // 'IDLE' | 'PLAYING' | 'PAUSED' | 'WITHDRAW' | 'GAMEOVER'
-            snake: [],
-            prevSnake: [],
-            dir: { x: 1, y: 0 },
-            nextDir: { x: 1, y: 0 },
-            dirQueue: [],
-            coin: { x: 14, y: 10 },
-            coinsCollected: 0,
-            speedLevel: 0,      // +1 каждые 10 монет
-            speedMultiplier: 1, // 1.1 ^ speedLevel
-            totalWithdrawn: parseInt(localStorage.getItem('coin_snake_withdrawn') || '0', 10),
-            bestScore: parseInt(localStorage.getItem('coin_snake_best') || '0', 10),
-            lastMoveTime: 0,
-            moveProgress: 0,
-            particles: [],
-            animTime: 0
+    // Состояние игры и прогресса
+    let totalBalance = Number(localStorage.getItem("cs_balance") || 0);
+    let bestScore = Number(localStorage.getItem("cs_best") || 0);
+
+    let snake = [];
+    let dir = { x: 1, y: 0 };
+    let nextDir = { x: 1, y: 0 };
+    let coin = { x: 10, y: 8 };
+    let sessionCoins = 0;
+    let isRunning = false;
+    let lastTime = 0;
+    let accumulator = 0;
+    let animFrameId = null;
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
+
+    function getSpeedLevel() {
+      return Math.floor(sessionCoins / 10);
+    }
+
+    function getSpeedMultiplier() {
+      return Math.pow(1.1, getSpeedLevel());
+    }
+
+    function updateHUD() {
+      const level = getSpeedLevel();
+      const mult = getSpeedMultiplier();
+      const totalAvailable = totalBalance + sessionCoins;
+      const pct = Math.min(100, Math.floor((totalAvailable / WITHDRAW_MIN) * 100));
+
+      sessionCoinsEl.textContent = sessionCoins;
+      speedTierEl.textContent = `${Math.min(level, 10)}/10`;
+      speedMultEl.textContent = `x${mult.toFixed(2)}`;
+      totalBalanceEl.textContent = totalBalance;
+      bestScoreEl.textContent = bestScore;
+
+      progressFillEl.style.width = `${pct}%`;
+      progressPctEl.textContent = `${pct}%`;
+
+      if (totalAvailable >= WITHDRAW_MIN) {
+        withdrawBtn.classList.add("ready");
+        withdrawBtn.textContent = `💰 Вывести ${totalAvailable} COIN`;
+      } else {
+        withdrawBtn.classList.remove("ready");
+        withdrawBtn.textContent = `⏸ Остановить и вывести (от 100 🪙)`;
+      }
+    }
+
+    function spawnCoin() {
+      let pos;
+      let attempts = 0;
+      do {
+        pos = {
+          x: Math.floor(Math.random() * COLS),
+          y: Math.floor(Math.random() * ROWS)
         };
+        attempts++;
+      } while (
+        attempts < 200 &&
+        snake.some(seg => seg.x === pos.x && seg.y === pos.y)
+      );
+      coin = pos;
+    }
 
-        /**
-         * 3. АДАПТАЦИЯ РАЗМЕРА CANVAS
-         */
-        function resizeCanvas() {
-            const wrapper = document.getElementById('canvas-wrapper');
-            const rect = wrapper.getBoundingClientRect();
-            const size = Math.floor(Math.min(rect.width, rect.height));
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function startGame() {
+      snake = [
+        { x: 6, y: 8 },
+        { x: 5, y: 8 },
+        { x: 4, y: 8 }
+      ];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      sessionCoins = 0;
+      accumulator = 0;
+      isRunning = true;
 
-            canvas.width = size * dpr;
-            canvas.height = size * dpr;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      spawnCoin();
+      updateHUD();
+
+      arenaWrapper.classList.add("playing");
+      startOverlay.classList.add("hidden");
+      haptic("medium");
+
+      lastTime = performance.now();
+      cancelAnimationFrame(animFrameId);
+      animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function finishRun(reason = "gameover") {
+      isRunning = false;
+      cancelAnimationFrame(animFrameId);
+
+      if (sessionCoins > 0) {
+        totalBalance += sessionCoins;
+        localStorage.setItem("cs_balance", String(totalBalance));
+      }
+      if (sessionCoins > bestScore) {
+        bestScore = sessionCoins;
+        localStorage.setItem("cs_best", String(bestScore));
+      }
+
+      const earned = sessionCoins;
+      sessionCoins = 0;
+      updateHUD();
+
+      arenaWrapper.classList.remove("playing");
+      startOverlay.classList.remove("hidden");
+
+      if (reason === "withdraw") {
+        overlayTitle.textContent = "ЗАЯВКА НА ВЫВОД";
+        overlayDesc.innerHTML = `Собрано и зачислено: <span class="hl-gold">${earned} COIN</span>.<br/>Общий баланс: <span class="hl-green">${totalBalance} COIN</span>.`;
+        startBtn.textContent = "▶ ИГРАТЬ СНОВА";
+        haptic("success");
+      } else {
+        overlayTitle.textContent = "ИГРА ОКОНЧЕНА";
+        overlayDesc.innerHTML = `За забег собрано: <span class="hl-gold">${earned} COIN</span>.<br/>Общий баланс: <span class="hl-green">${totalBalance} COIN</span>.`;
+        startBtn.textContent = "▶ ИГРАТЬ ЕЩЁ РАЗ";
+        haptic("error");
+      }
+    }
+
+    function step() {
+      dir = nextDir;
+      const head = {
+        x: (snake[0].x + dir.x + COLS) % COLS,
+        y: (snake[0].y + dir.y + ROWS) % ROWS
+      };
+
+      // Проверка столкновения с телом змейки
+      if (snake.some(seg => seg.x === head.x && seg.y === head.y)) {
+        finishRun("gameover");
+        return;
+      }
+
+      snake.unshift(head);
+
+      if (head.x === coin.x && head.y === coin.y) {
+        sessionCoins += 1;
+        if (sessionCoins > bestScore) {
+          bestScore = sessionCoins;
+          localStorage.setItem("cs_best", String(bestScore));
         }
-        window.addEventListener('resize', resizeCanvas);
-
-        /**
-         * 4. УПРАВЛЕНИЕ НАПРАВЛЕНИЕМ (D-PAD, СВАЙПЫ, КЛАВИАТУРА)
-         */
-        function queueDirection(dirName) {
-            if (gameState.status !== 'PLAYING') return;
-
-            const map = {
-                UP: { x: 0, y: -1 },
-                DOWN: { x: 0, y: 1 },
-                LEFT: { x: -1, y: 0 },
-                RIGHT: { x: 1, y: 0 }
-            };
-            const newDir = map[dirName];
-            if (!newDir) return;
-
-            // Определяем последнее запланированное направление
-            const lastPlanned = gameState.dirQueue.length > 0
-                ? gameState.dirQueue[gameState.dirQueue.length - 1]
-                : gameState.dir;
-
-            // Запрет разворота на 180 градусов и дублирования
-            if (newDir.x === -lastPlanned.x && newDir.y === -lastPlanned.y) return;
-            if (newDir.x === lastPlanned.x && newDir.y === lastPlanned.y) return;
-
-            if (gameState.dirQueue.length < 2) {
-                gameState.dirQueue.push(newDir);
-                triggerHaptic('light');
-            }
+        haptic("light");
+        if (sessionCoins % 10 === 0) {
+          showToast(`⚡ Скорость увеличена! (${getSpeedMultiplier().toFixed(2)}x)`);
         }
+        spawnCoin();
+        updateHUD();
+      } else {
+        snake.pop();
+      }
+    }
 
-        // Привязка нижних кнопок D-Pad (и touchstart, и mousedown для мгновенного отклика)
-        document.querySelectorAll('.dpad-btn').forEach(btn => {
-            const dir = btn.getAttribute('data-dir');
-            const handlePress = (e) => {
-                e.preventDefault();
-                btn.classList.add('pressed');
-                queueDirection(dir);
-            };
-            const handleRelease = () => btn.classList.remove('pressed');
+    function draw() {
+      ctx.fillStyle = "#0e1422";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            btn.addEventListener('touchstart', handlePress, { passive: false });
-            btn.addEventListener('touchend', handleRelease);
-            btn.addEventListener('touchcancel', handleRelease);
-            btn.addEventListener('mousedown', handlePress);
-            btn.addEventListener('mouseup', handleRelease);
-            btn.addEventListener('mouseleave', handleRelease);
-        });
+      // Лёгкая сетка арены
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.035)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= COLS; x++) {
+        ctx.beginPath();
+        ctx.moveTo(x * CELL, 0);
+        ctx.lineTo(x * CELL, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= ROWS; y++) {
+        ctx.beginPath();
+        ctx.moveTo(0, y * CELL);
+        ctx.lineTo(canvas.width, y * CELL);
+        ctx.stroke();
+      }
 
-        // Клавиатура для тестирования на компьютере
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') queueDirection('UP');
-            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') queueDirection('DOWN');
-            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') queueDirection('LEFT');
-            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') queueDirection('RIGHT');
-        });
+      // Монета
+      const cx = coin.x * CELL + CELL / 2;
+      const cy = coin.y * CELL + CELL / 2;
+      ctx.save();
+      ctx.fillStyle = "#f5b82e";
+      ctx.shadowColor = "rgba(245, 184, 46, 0.65)";
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(cx, cy, CELL * 0.36, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#fff3c4";
+      ctx.beginPath();
+      ctx.arc(cx - 1.5, cy - 1.5, CELL * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
-        // Свайпы по игровому полю Canvas
-        let touchStartX = 0, touchStartY = 0;
-        const canvasWrapper = document.getElementById('canvas-wrapper');
-        canvasWrapper.addEventListener('touchstart', (e) => {
-            touchStartX = e.touches[0].clientX;
-            touchStartY = e.touches[0].clientY;
-        }, { passive: true });
+      // Змейка
+      snake.forEach((seg, idx) => {
+        const isHead = idx === 0;
+        ctx.fillStyle = isHead ? "#34d399" : "#10b981";
+        const pad = isHead ? 1 : 2;
+        const size = CELL - pad * 2;
+        const rx = seg.x * CELL + pad;
+        const ry = seg.y * CELL + pad;
 
-        canvasWrapper.addEventListener('touchend', (e) => {
-            if (gameState.status !== 'PLAYING') return;
-            const dx = e.changedTouches[0].clientX - touchStartX;
-            const dy = e.changedTouches[0].clientY - touchStartY;
-            if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, size, size, isHead ? 5 : 4);
+        ctx.fill();
 
-            if (Math.abs(dx) > Math.abs(dy)) {
-                queueDirection(dx > 0 ? 'RIGHT' : 'LEFT');
-            } else {
-                queueDirection(dy > 0 ? 'DOWN' : 'UP');
-            }
-        }, { passive: true });
-
-        /**
-         * 5. ИГРОВАЯ ЛОГИКА
-         */
-        function spawnCoin() {
-            const freeCells = [];
-            for (let x = 0; x < GRID_SIZE; x++) {
-                for (let y = 0; y < GRID_SIZE; y++) {
-                    const occupied = gameState.snake.some(seg => seg.x === x && seg.y === y);
-                    if (!occupied) freeCells.push({ x, y });
-                }
-            }
-            if (freeCells.length > 0) {
-                const idx = Math.floor(Math.random() * freeCells.length);
-                gameState.coin = freeCells[idx];
-            }
+        if (isHead) {
+          ctx.fillStyle = "#04130d";
+          ctx.beginPath();
+          ctx.arc(rx + size * 0.32, ry + size * 0.35, 1.6, 0, Math.PI * 2);
+          ctx.arc(rx + size * 0.68, ry + size * 0.35, 1.6, 0, Math.PI * 2);
+          ctx.fill();
         }
-
-        function spawnParticles(gridX, gridY, color = '#fbbf24') {
-            for (let i = 0; i < 12; i++) {
-                const angle = (Math.PI * 2 * i) / 12 + Math.random() * 0.4;
-                const speed = 1.5 + Math.random() * 2.5;
-                gameState.particles.push({
-                    x: gridX + 0.5,
-                    y: gridY + 0.5,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed,
-                    life: 1.0,
-                    color
-                });
-            }
-        }
-
-        function startNewGame() {
-            const startX = 6;
-            const startY = 10;
-            gameState.snake = [
-                { x: startX, y: startY },
-                { x: startX - 1, y: startY },
-                { x: startX - 2, y: startY }
-            ];
-            gameState.prevSnake = JSON.parse(JSON.stringify(gameState.snake));
-            gameState.dir = { x: 1, y: 0 };
-            gameState.dirQueue = [];
-            gameState.coinsCollected = 0;
-            gameState.speedLevel = 0;
-            gameState.speedMultiplier = 1;
-            gameState.particles = [];
-            gameState.lastMoveTime = performance.now();
-            gameState.moveProgress = 0;
-            gameState.status = 'PLAYING';
-
-            spawnCoin();
-            hideAllModals();
-            document.getElementById('start-overlay').classList.add('hidden');
-            updateHUD();
-            triggerHaptic('medium');
-        }
-
-        function showSpeedUpBanner() {
-            const banner = document.getElementById('speedup-banner');
-            banner.textContent = `⚡ СКОРОСТЬ +10% (x${gameState.speedMultiplier.toFixed(2)})`;
-            banner.classList.remove('opacity-0', 'scale-90');
-            banner.classList.add('opacity-100', 'scale-100');
-
-            setTimeout(() => {
-                banner.classList.add('opacity-0', 'scale-90');
-                banner.classList.remove('opacity-100', 'scale-100');
-            }, 1400);
-        }
-
-        function stepGame() {
-            // Берем следующее направление из очереди
-            if (gameState.dirQueue.length > 0) {
-                gameState.dir = gameState.dirQueue.shift();
-            }
-
-            gameState.prevSnake = JSON.parse(JSON.stringify(gameState.snake));
-            const head = gameState.snake[0];
-
-            // Проход сквозь стены (wrap-around): при выходе за край змейка появляется с противоположной стороны
-            const newHead = {
-                x: (head.x + gameState.dir.x + GRID_SIZE) % GRID_SIZE,
-                y: (head.y + gameState.dir.y + GRID_SIZE) % GRID_SIZE
-            };
-
-            // Проверка столкновения с собственным телом (кроме самого кончика хвоста, который уйдет)
-            const willEat = (newHead.x === gameState.coin.x && newHead.y === gameState.coin.y);
-            const bodyToCheck = willEat ? gameState.snake : gameState.snake.slice(0, -1);
-            if (bodyToCheck.some(seg => seg.x === newHead.x && seg.y === newHead.y)) {
-                handleGameOver('Змейка врезалась сама в себя');
-                return;
-            }
-
-            // Добавляем новую голову
-            gameState.snake.unshift(newHead);
-
-            if (willEat) {
-                // Сбор монетки!
-                gameState.coinsCollected += 1;
-                spawnParticles(newHead.x, newHead.y, '#fbbf24');
-                triggerHaptic('medium');
-
-                // Обновляем рекорд
-                if (gameState.coinsCollected > gameState.bestScore) {
-                    gameState.bestScore = gameState.coinsCollected;
-                    localStorage.setItem('coin_snake_best', String(gameState.bestScore));
-                }
-
-                // Проверка правила ускорения: каждые 10 монеток +10% к скорости
-                const newLevel = Math.floor(gameState.coinsCollected / 10);
-                if (newLevel > gameState.speedLevel) {
-                    gameState.speedLevel = newLevel;
-                    // Увеличиваем скорость на 10% за каждый десяток монет
-                    gameState.speedMultiplier = Math.pow(1.1, gameState.speedLevel);
-                    showSpeedUpBanner();
-                    triggerHaptic('success');
-                }
-
-                // Уведомление при достижении 100 монет
-                if (gameState.coinsCollected === MIN_WITHDRAW_COINS) {
-                    showToast('100 монет собрано! Вывод разблокирован 💰', '🎉');
-                    triggerHaptic('success');
-                }
-
-                // Дублируем последний сегмент в prevSnake для плавной интерполяции
-                gameState.prevSnake.push({ ...gameState.prevSnake[gameState.prevSnake.length - 1] });
-                spawnCoin();
-                updateHUD();
-            } else {
-                // Удаляем хвост, если монетка не съедена
-                gameState.snake.pop();
-            }
-        }
-
-        function handleGameOver(reason) {
-            gameState.status = 'GAMEOVER';
-            triggerHaptic('error');
-
-            document.getElementById('gameover-reason').textContent = reason;
-            document.getElementById('go-coins').textContent = gameState.coinsCollected;
-            document.getElementById('go-speed').textContent = `x${gameState.speedMultiplier.toFixed(2)}`;
-            document.getElementById('gameover-modal').classList.remove('hidden');
-        }
-
-        /**
-         * 6. ОБНОВЛЕНИЕ ИНТЕРФЕЙСА (СЧЕТЧИКИ, ПРОГРЕСС-БАРЫ И КНОПКА ВЫВОДА)
-         */
-        function updateHUD() {
-            const coins = gameState.coinsCollected;
-            document.getElementById('coin-count').textContent = coins;
-            document.getElementById('speed-multiplier').textContent = `x${gameState.speedMultiplier.toFixed(2)}`;
-            document.getElementById('total-withdrawn').textContent = gameState.totalWithdrawn;
-            document.getElementById('best-score').textContent = gameState.bestScore;
-
-            // Прогресс до следующего ускорения (0..9 из 10)
-            const stepProgress = coins % 10;
-            document.getElementById('speed-step-label').textContent = `${stepProgress}/10`;
-            document.getElementById('speed-progress-bar').style.width = `${stepProgress * 10}%`;
-
-            // Прогресс до минимального вывода (100 монет)
-            const withdrawPct = Math.min(100, Math.round((coins / MIN_WITHDRAW_COINS) * 100));
-            document.getElementById('withdraw-progress-bar').style.width = `${withdrawPct}%`;
-            document.getElementById('withdraw-percent').textContent = `${withdrawPct}%`;
-
-            const actionBtn = document.getElementById('action-stop-withdraw-btn');
-            const actionIcon = document.getElementById('action-btn-icon');
-            const actionText = document.getElementById('action-btn-text');
-            const goalLabel = document.getElementById('withdraw-goal-label');
-
-            if (coins >= MIN_WITHDRAW_COINS) {
-                goalLabel.textContent = 'Вывод открыт! ✅';
-                goalLabel.className = 'text-[11px] font-extrabold text-emerald-400 whitespace-nowrap';
-
-                actionBtn.className = 'w-full py-3.5 px-4 rounded-2xl withdraw-ready font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 transition-all active:scale-[0.98]';
-                actionIcon.textContent = '💰';
-                actionText.textContent = `Остановить и вывести (${coins} 🪙)`;
-            } else {
-                const left = MIN_WITHDRAW_COINS - coins;
-                goalLabel.textContent = `До вывода: ${left} 🪙`;
-                goalLabel.className = 'text-[11px] font-bold text-amber-400 whitespace-nowrap';
-
-                actionBtn.className = 'w-full py-3.5 px-4 rounded-2xl pause-mode font-extrabold text-sm tracking-wide flex items-center justify-center gap-2 transition-all active:scale-[0.98]';
-                actionIcon.textContent = '⏸';
-                actionText.textContent = `Остановить и вывести (от 100 🪙)`;
-            }
-        }
-
-        /**
-         * 7. ЛОГИКА КНОПКИ «ОСТАНОВИТЬ И ВЫВЕСТИ» (ПАУЗА ДО 100 / ВЫВОД ОТ 100)
-         */
-        function hideAllModals() {
-            document.getElementById('pause-modal').classList.add('hidden');
-            document.getElementById('withdraw-modal').classList.add('hidden');
-            document.getElementById('gameover-modal').classList.add('hidden');
-        }
-
-        document.getElementById('action-stop-withdraw-btn').addEventListener('click', () => {
-            if (gameState.status !== 'PLAYING') {
-                if (gameState.status === 'IDLE') {
-                    showToast('Сначала нажмите «Начать игру»', '🐍');
-                }
-                return;
-            }
-
-            if (gameState.coinsCollected < MIN_WITHDRAW_COINS) {
-                // До 100 монет — включается просто пауза
-                gameState.status = 'PAUSED';
-                triggerHaptic('light');
-                document.getElementById('pause-coins-now').textContent = gameState.coinsCollected;
-                document.getElementById('pause-coins-left').textContent = MIN_WITHDRAW_COINS - gameState.coinsCollected;
-                document.getElementById('pause-modal').classList.remove('hidden');
-            } else {
-                // 100 и более монет — остановка и окно вывода
-                gameState.status = 'WITHDRAW';
-                triggerHaptic('success');
-                document.getElementById('withdraw-amount-display').textContent = gameState.coinsCollected;
-                document.getElementById('withdraw-modal').classList.remove('hidden');
-            }
-        });
-
-        // Продолжить после паузы или отмены вывода
-        function resumeGame() {
-            hideAllModals();
-            gameState.lastMoveTime = performance.now();
-            gameState.status = 'PLAYING';
-            triggerHaptic('light');
-        }
-
-        document.getElementById('resume-btn').addEventListener('click', resumeGame);
-        document.getElementById('cancel-withdraw-btn').addEventListener('click', resumeGame);
-
-        // Выбор способа вывода в модальном окне
-        document.querySelectorAll('.withdraw-method-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.withdraw-method-btn').forEach(b => {
-                    b.className = 'withdraw-method-btn py-2.5 px-3 rounded-xl border border-slate-700 bg-[#0b0f19] text-slate-400 text-xs font-bold flex items-center justify-center gap-1.5';
-                });
-                btn.className = 'withdraw-method-btn py-2.5 px-3 rounded-xl border-2 border-amber-400 bg-amber-400/10 text-white text-xs font-bold flex items-center justify-center gap-1.5';
-                triggerHaptic('light');
-            });
-        });
-
-        // Подтверждение вывода монет
-        document.getElementById('confirm-withdraw-btn').addEventListener('click', () => {
-            const amount = gameState.coinsCollected;
-            if (amount < MIN_WITHDRAW_COINS) return;
-
-            gameState.totalWithdrawn += amount;
-            localStorage.setItem('coin_snake_withdrawn', String(gameState.totalWithdrawn));
-
-            triggerHaptic('success');
-            hideAllModals();
-            showToast(`Выведено ${amount} 🪙 на ваш баланс!`, '💰');
-
-            // Сбрасываем текущую сессию на стартовый экран с обновленным общим балансом
-            gameState.coinsCollected = 0;
-            gameState.speedLevel = 0;
-            gameState.speedMultiplier = 1;
-            gameState.status = 'IDLE';
-            updateHUD();
-            document.getElementById('start-overlay').classList.remove('hidden');
-        });
-
-        // Кнопки Старт и Рестарт
-        document.getElementById('start-game-btn').addEventListener('click', startNewGame);
-        document.getElementById('restart-game-btn').addEventListener('click', startNewGame);
-
-        // Всплывающие уведомления
-        let toastTimer;
-        function showToast(text, icon = '✅') {
-            const toast = document.getElementById('toast');
-            document.getElementById('toast-text').textContent = text;
-            document.getElementById('toast-icon').textContent = icon;
-            toast.classList.remove('opacity-0', '-translate-y-4');
-            toast.classList.add('opacity-100', 'translate-y-0');
-
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                toast.classList.add('opacity-0', '-translate-y-4');
-                toast.classList.remove('opacity-100', 'translate-y-0');
-            }, 2600);
-        }
-
-        /**
-         * 8. ОТРИСОВКА ИГРЫ НА CANVAS (60 FPS)
-         */
-        function render(dt) {
-            const wrapper = document.getElementById('canvas-wrapper');
-            const size = Math.floor(Math.min(wrapper.clientWidth, wrapper.clientHeight));
-            const cell = size / GRID_SIZE;
-
-            gameState.animTime += dt;
-
-            // 1. Фон и шахматная сетка поля
-            ctx.fillStyle = '#0f1624';
-            ctx.fillRect(0, 0, size, size);
-
-            for (let x = 0; x < GRID_SIZE; x++) {
-                for (let y = 0; y < GRID_SIZE; y++) {
-                    if ((x + y) % 2 === 0) {
-                        ctx.fillStyle = 'rgba(255, 255, 255, 0.022)';
-                        ctx.fillRect(x * cell, y * cell, cell, cell);
-                    }
-                }
-            }
-
-            // 2. Отрисовка золотой монетки с пульсацией и бликом
-            const cx = (gameState.coin.x + 0.5) * cell;
-            const cy = (gameState.coin.y + 0.5) * cell;
-            const pulse = 1 + Math.sin(gameState.animTime * 6) * 0.08;
-            const coinR = cell * 0.38 * pulse;
-
-            ctx.save();
-            // Свечение вокруг монеты
-            ctx.shadowColor = 'rgba(251, 191, 36, 0.75)';
-            ctx.shadowBlur = 14;
-
-            // Внешний ободок монеты
-            const coinGrad = ctx.createRadialGradient(
-                cx - coinR * 0.3, cy - coinR * 0.3, coinR * 0.1,
-                cx, cy, coinR
-            );
-            coinGrad.addColorStop(0, '#fef08a');
-            coinGrad.addColorStop(0.5, '#fbbf24');
-            coinGrad.addColorStop(1, '#b45309');
-
-            ctx.fillStyle = coinGrad;
-            ctx.beginPath();
-            ctx.arc(cx, cy, coinR, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.shadowBlur = 0;
-            // Внутренний кант монеты
-            ctx.strokeStyle = '#fef3c7';
-            ctx.lineWidth = Math.max(1.2, cell * 0.06);
-            ctx.beginPath();
-            ctx.arc(cx, cy, coinR * 0.72, 0, Math.PI * 2);
-            ctx.stroke();
-
-            // Символ монеты ($)
-            ctx.fillStyle = '#78350f';
-            ctx.font = `900 ${Math.floor(coinR * 1.1)}px Inter, sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('$', cx, cy + 0.5);
-            ctx.restore();
-
-            // 3. Отрисовка змейки с плавной интерполяцией между клетками
-            const interp = gameState.status === 'PLAYING' ? Math.min(1, gameState.moveProgress) : 1;
-            const len = gameState.snake.length;
-
-            for (let i = len - 1; i >= 0; i--) {
-                const curr = gameState.snake[i];
-                const prev = gameState.prevSnake[i] || curr;
-
-                // Избегаем «прострела» через всё поле при переходе через границу экрана (wrap-around)
-                const wrappedX = Math.abs(curr.x - prev.x) > 1;
-                const wrappedY = Math.abs(curr.y - prev.y) > 1;
-                const gx = wrappedX ? curr.x : prev.x + (curr.x - prev.x) * interp;
-                const gy = wrappedY ? curr.y : prev.y + (curr.y - prev.y) * interp;
-
-                const px = (gx + 0.5) * cell;
-                const py = (gy + 0.5) * cell;
-
-                // Плавное сужение к хвосту
-                const ratio = 1 - (i / (len + 4)) * 0.35;
-                const segSize = cell * 0.84 * ratio;
-
-                ctx.save();
-                if (i === 0) {
-                    // Голова змейки
-                    ctx.shadowColor = 'rgba(16, 185, 129, 0.55)';
-                    ctx.shadowBlur = 12;
-                    ctx.fillStyle = '#34d399';
-                } else {
-                    // Тело змейки (градиент от изумрудного к темно-зеленому)
-                    ctx.fillStyle = i % 2 === 0 ? '#10b981' : '#059669';
-                }
-
-                ctx.beginPath();
-                ctx.roundRect(px - segSize / 2, py - segSize / 2, segSize, segSize, cell * 0.28);
-                ctx.fill();
-                ctx.shadowBlur = 0;
-
-                // Глазки на голове змейки
-                if (i === 0) {
-                    const dx = gameState.dir.x;
-                    const dy = gameState.dir.y;
-                    const eyeOffsetForward = segSize * 0.22;
-                    const eyeOffsetSide = segSize * 0.22;
-
-                    const e1x = px + dx * eyeOffsetForward - dy * eyeOffsetSide;
-                    const e1y = py + dy * eyeOffsetForward + dx * eyeOffsetSide;
-                    const e2x = px + dx * eyeOffsetForward + dy * eyeOffsetSide;
-                    const e2y = py + dy * eyeOffsetForward - dx * eyeOffsetSide;
-
-                    ctx.fillStyle = '#ffffff';
-                    ctx.beginPath();
-                    ctx.arc(e1x, e1y, cell * 0.11, 0, Math.PI * 2);
-                    ctx.arc(e2x, e2y, cell * 0.11, 0, Math.PI * 2);
-                    ctx.fill();
-
-                    ctx.fillStyle = '#090d16';
-                    ctx.beginPath();
-                    ctx.arc(e1x + dx * 1.2, e1y + dy * 1.2, cell * 0.055, 0, Math.PI * 2);
-                    ctx.arc(e2x + dx * 1.2, e2y + dy * 1.2, cell * 0.055, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.restore();
-            }
-
-            // 4. Частицы искр при сборе монеток
-            for (let i = gameState.particles.length - 1; i >= 0; i--) {
-                const p = gameState.particles[i];
-                p.x += p.vx * dt;
-                p.y += p.vy * dt;
-                p.life -= dt * 2.4;
-
-                if (p.life <= 0) {
-                    gameState.particles.splice(i, 1);
-                    continue;
-                }
-
-                ctx.save();
-                ctx.globalAlpha = p.life;
-                ctx.fillStyle = p.color;
-                ctx.beginPath();
-                ctx.arc(p.x * cell, p.y * cell, cell * 0.1 * p.life, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.restore();
-            }
-        }
-
-        /**
-         * 9. ГЛАВНЫЙ ИГРОВОЙ ЦИКЛ
-         */
-        let lastFrame = performance.now();
-        function gameLoop(now) {
-            const dt = Math.min(0.1, (now - lastFrame) / 1000);
-            lastFrame = now;
-
-            if (gameState.status === 'PLAYING') {
-                // Текущий интервал шага с учетом ускорения (+10% скорости каждые 10 монет)
-                const currentStepMs = BASE_STEP_MS / gameState.speedMultiplier;
-                const elapsed = now - gameState.lastMoveTime;
-
-                if (elapsed >= currentStepMs) {
-                    gameState.lastMoveTime = now;
-                    gameState.moveProgress = 0;
-                    stepGame();
-                } else {
-                    gameState.moveProgress = elapsed / currentStepMs;
-                }
-            }
-
-            render(dt);
-            requestAnimationFrame(gameLoop);
-        }
-
-        // Запуск после полной загрузки окна
-        window.onload = function () {
-            resizeCanvas();
-            updateHUD();
-            // Инициализируем демонстрационную змейку на фоне стартового экрана
-            gameState.snake = [{ x: 8, y: 10 }, { x: 7, y: 10 }, { x: 6, y: 10 }];
-            gameState.prevSnake = JSON.parse(JSON.stringify(gameState.snake));
-            requestAnimationFrame(gameLoop);
-        };
-    </script>
+      });
+    }
+
+    function gameLoop(now) {
+      if (!isRunning) return;
+      const dt = now - lastTime;
+      lastTime = now;
+      accumulator += dt;
+
+      const stepInterval = BASE_STEP_MS / getSpeedMultiplier();
+      while (accumulator >= stepInterval) {
+        step();
+        accumulator -= stepInterval;
+        if (!isRunning) return;
+      }
+
+      draw();
+      animFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    function setDirection(newDir) {
+      if (!isRunning) return;
+      const map = {
+        UP: { x: 0, y: -1 },
+        DOWN: { x: 0, y: 1 },
+        LEFT: { x: -1, y: 0 },
+        RIGHT: { x: 1, y: 0 }
+      };
+      const candidate = map[newDir];
+      if (!candidate) return;
+      // Запрет разворота на 180 градусов
+      if (candidate.x + dir.x === 0 && candidate.y + dir.y === 0) return;
+      nextDir = candidate;
+      haptic("light");
+    }
+
+    // Кнопки D-Pad
+    document.querySelectorAll(".dpad-btn").forEach(btn => {
+      const direction = btn.dataset.dir;
+      btn.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        btn.classList.add("pressed");
+        setDirection(direction);
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach(ev => {
+        btn.addEventListener(ev, () => btn.classList.remove("pressed"));
+      });
+    });
+
+    // Клавиатура (для тестирования с ПК)
+    window.addEventListener("keydown", e => {
+      const keyMap = {
+        ArrowUp: "UP",
+        KeyW: "UP",
+        ArrowDown: "DOWN",
+        KeyS: "DOWN",
+        ArrowLeft: "LEFT",
+        KeyA: "LEFT",
+        ArrowRight: "RIGHT",
+        KeyD: "RIGHT"
+      };
+      if (keyMap[e.code]) {
+        e.preventDefault();
+        setDirection(keyMap[e.code]);
+      }
+    });
+
+    startBtn.addEventListener("click", startGame);
+
+    withdrawBtn.addEventListener("click", () => {
+      const totalAvailable = totalBalance + sessionCoins;
+      if (totalAvailable < WITHDRAW_MIN) {
+        showToast(`Нужно минимум 100 COIN (сейчас ${totalAvailable})`);
+        haptic("warning");
+        return;
+      }
+      if (isRunning) {
+        finishRun("withdraw");
+      } else {
+        showToast(`Доступно к выводу: ${totalAvailable} COIN!`);
+        haptic("success");
+      }
+    });
+
+    // Первичная отрисовка
+    updateHUD();
+  </script>
 </body>
 </html>
