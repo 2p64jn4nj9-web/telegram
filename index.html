@@ -20,7 +20,6 @@
       --gold: #f5b82e;
       --green: #10b981;
       --green-dark: #059669;
-      --purple: #6366f1;
     }
 
     * {
@@ -185,7 +184,7 @@
       flex-shrink: 0;
     }
 
-    /* Игровая арена / стартовый экран — без обрезки контента */
+    /* Игровая арена / стартовый экран */
     .arena-wrapper {
       position: relative;
       width: 100%;
@@ -202,7 +201,7 @@
     canvas#gameCanvas {
       display: block;
       width: 100%;
-      aspect-ratio: 16 / 11;
+      aspect-ratio: 3 / 2;
       max-height: 300px;
     }
 
@@ -289,7 +288,7 @@
       justify-content: center;
       gap: 8px;
       box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
-      transition: transform 0.1s ease, filter 0.15s ease;
+      transition: transform 0.1s ease;
     }
 
     .btn-start:active {
@@ -462,7 +461,7 @@
 
     <!-- Игровое поле / Оверлей старта -->
     <div class="arena-wrapper" id="arenaWrapper">
-      <canvas id="gameCanvas" width="384" height="264"></canvas>
+      <canvas id="gameCanvas"></canvas>
 
       <div class="overlay" id="startOverlay">
         <div class="snake-badge">🐍</div>
@@ -564,14 +563,20 @@
     const progressPctEl = document.getElementById("progressPct");
     const toastEl = document.getElementById("toast");
 
-    // Параметры сетки (384x264 -> 24x16.5 => 24x16 клеток по 16px)
-    const CELL = 16;
+    // Параметры сетки с поддержкой Retina / High-DPI для максимально чёткой и плавной картинки
     const COLS = 24;
     const ROWS = 16;
-    canvas.width = COLS * CELL;
-    canvas.height = ROWS * CELL;
+    const CELL = 20;
+    const LOGICAL_W = COLS * CELL;
+    const LOGICAL_H = ROWS * CELL;
+    const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
-    const BASE_STEP_MS = 165;
+    canvas.width = LOGICAL_W * DPR;
+    canvas.height = LOGICAL_H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    // Более медленная и плавная базовая скорость на старте (255 мс на клетку)
+    const BASE_STEP_MS = 255;
     const WITHDRAW_MIN = 100;
 
     // Состояние игры и прогресса
@@ -579,8 +584,9 @@
     let bestScore = Number(localStorage.getItem("cs_best") || 0);
 
     let snake = [];
+    let prevSnake = [];
     let dir = { x: 1, y: 0 };
-    let nextDir = { x: 1, y: 0 };
+    let inputQueue = [];
     let coin = { x: 10, y: 8 };
     let sessionCoins = 0;
     let isRunning = false;
@@ -638,10 +644,14 @@
         };
         attempts++;
       } while (
-        attempts < 200 &&
+        attempts < 250 &&
         snake.some(seg => seg.x === pos.x && seg.y === pos.y)
       );
       coin = pos;
+    }
+
+    function cloneSnake(list) {
+      return list.map(s => ({ x: s.x, y: s.y }));
     }
 
     function startGame() {
@@ -650,8 +660,13 @@
         { x: 5, y: 8 },
         { x: 4, y: 8 }
       ];
+      prevSnake = [
+        { x: 5, y: 8 },
+        { x: 4, y: 8 },
+        { x: 3, y: 8 }
+      ];
       dir = { x: 1, y: 0 };
-      nextDir = { x: 1, y: 0 };
+      inputQueue = [];
       sessionCoins = 0;
       accumulator = 0;
       isRunning = true;
@@ -702,14 +717,20 @@
     }
 
     function step() {
-      dir = nextDir;
+      prevSnake = cloneSnake(snake);
+
+      if (inputQueue.length > 0) {
+        dir = inputQueue.shift();
+      }
+
       const head = {
         x: (snake[0].x + dir.x + COLS) % COLS,
         y: (snake[0].y + dir.y + ROWS) % ROWS
       };
 
-      // Проверка столкновения с телом змейки
-      if (snake.some(seg => seg.x === head.x && seg.y === head.y)) {
+      // Проверка столкновения с телом змейки (без учёта хвоста, который уйдёт)
+      const bodyToCheck = snake.slice(0, snake.length - 1);
+      if (bodyToCheck.some(seg => seg.x === head.x && seg.y === head.y)) {
         finishRun("gameover");
         return;
       }
@@ -718,6 +739,9 @@
 
       if (head.x === coin.x && head.y === coin.y) {
         sessionCoins += 1;
+        // Добавляем дубликат хвоста в prevSnake, чтобы новый сегмент плавно вырастал без скачка
+        prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
+
         if (sessionCoins > bestScore) {
           bestScore = sessionCoins;
           localStorage.setItem("cs_best", String(bestScore));
@@ -733,68 +757,110 @@
       }
     }
 
-    function draw() {
+    // Плавная интерполяция координат с учётом телепортации через края экрана
+    function lerpWrap(from, to, t, max) {
+      let delta = to - from;
+      if (delta > max / 2) delta -= max;
+      if (delta < -max / 2) delta += max;
+      return (from + delta * t + max) % max;
+    }
+
+    function draw(alpha, now) {
       ctx.fillStyle = "#0e1422";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
       // Лёгкая сетка арены
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.035)";
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
       ctx.lineWidth = 1;
       for (let x = 0; x <= COLS; x++) {
         ctx.beginPath();
         ctx.moveTo(x * CELL, 0);
-        ctx.lineTo(x * CELL, canvas.height);
+        ctx.lineTo(x * CELL, LOGICAL_H);
         ctx.stroke();
       }
       for (let y = 0; y <= ROWS; y++) {
         ctx.beginPath();
         ctx.moveTo(0, y * CELL);
-        ctx.lineTo(canvas.width, y * CELL);
+        ctx.lineTo(LOGICAL_W, y * CELL);
         ctx.stroke();
       }
 
-      // Монета
+      // Мягкая пульсация золотой монетки
+      const pulse = 1 + Math.sin(now * 0.006) * 0.07;
       const cx = coin.x * CELL + CELL / 2;
       const cy = coin.y * CELL + CELL / 2;
       ctx.save();
       ctx.fillStyle = "#f5b82e";
       ctx.shadowColor = "rgba(245, 184, 46, 0.65)";
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 12;
       ctx.beginPath();
-      ctx.arc(cx, cy, CELL * 0.36, 0, Math.PI * 2);
+      ctx.arc(cx, cy, CELL * 0.35 * pulse, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = "#fff3c4";
       ctx.beginPath();
-      ctx.arc(cx - 1.5, cy - 1.5, CELL * 0.12, 0, Math.PI * 2);
+      ctx.arc(cx - 2, cy - 2, CELL * 0.11 * pulse, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
 
-      // Змейка
-      snake.forEach((seg, idx) => {
-        const isHead = idx === 0;
-        ctx.fillStyle = isHead ? "#34d399" : "#10b981";
-        const pad = isHead ? 1 : 2;
-        const size = CELL - pad * 2;
-        const rx = seg.x * CELL + pad;
-        const ry = seg.y * CELL + pad;
+      // Вычисляем плавные позиции всех сегментов змейки
+      const renderPoints = snake.map((curr, idx) => {
+        const prev = prevSnake[idx] || curr;
+        return {
+          x: lerpWrap(prev.x, curr.x, alpha, COLS),
+          y: lerpWrap(prev.y, curr.y, alpha, ROWS)
+        };
+      });
 
+      // Рисуем соединительные перемычки между соседними сегментами для монолитной плавности
+      for (let i = 0; i < renderPoints.length - 1; i++) {
+        const a = renderPoints[i];
+        const b = renderPoints[i + 1];
+        // Не соединяем через всю арену при переходе через границу экрана
+        if (Math.abs(a.x - b.x) > 1.5 || Math.abs(a.y - b.y) > 1.5) continue;
+
+        const midX = ((a.x + b.x) / 2) * CELL + CELL / 2;
+        const midY = ((a.y + b.y) / 2) * CELL + CELL / 2;
+        const radius = (CELL - 4) / 2;
+
+        ctx.fillStyle = "#10b981";
         ctx.beginPath();
-        ctx.roundRect(rx, ry, size, size, isHead ? 5 : 4);
+        ctx.arc(midX, midY, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Рисуем сегменты от хвоста к голове
+      for (let idx = renderPoints.length - 1; idx >= 0; idx--) {
+        const pt = renderPoints[idx];
+        const isHead = idx === 0;
+        const pad = isHead ? 1.5 : 2;
+        const radius = (CELL - pad * 2) / 2;
+        const px = pt.x * CELL + CELL / 2;
+        const py = pt.y * CELL + CELL / 2;
+
+        ctx.fillStyle = isHead ? "#34d399" : "#10b981";
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
         ctx.fill();
 
         if (isHead) {
+          // Глаза поворачиваются в сторону движения
+          const eyeOffsetX = dir.x * 2.5;
+          const eyeOffsetY = dir.y * 2.5;
+          const perpX = -dir.y * 3.2;
+          const perpY = dir.x * 3.2;
+
           ctx.fillStyle = "#04130d";
           ctx.beginPath();
-          ctx.arc(rx + size * 0.32, ry + size * 0.35, 1.6, 0, Math.PI * 2);
-          ctx.arc(rx + size * 0.68, ry + size * 0.35, 1.6, 0, Math.PI * 2);
+          ctx.arc(px + eyeOffsetX + perpX, py + eyeOffsetY + perpY, 1.9, 0, Math.PI * 2);
+          ctx.arc(px + eyeOffsetX - perpX, py + eyeOffsetY - perpY, 1.9, 0, Math.PI * 2);
           ctx.fill();
         }
-      });
+      }
     }
 
     function gameLoop(now) {
       if (!isRunning) return;
-      const dt = now - lastTime;
+      const dt = Math.min(now - lastTime, 100);
       lastTime = now;
       accumulator += dt;
 
@@ -805,7 +871,8 @@
         if (!isRunning) return;
       }
 
-      draw();
+      const alpha = accumulator / stepInterval;
+      draw(alpha, now);
       animFrameId = requestAnimationFrame(gameLoop);
     }
 
@@ -819,10 +886,16 @@
       };
       const candidate = map[newDir];
       if (!candidate) return;
-      // Запрет разворота на 180 градусов
-      if (candidate.x + dir.x === 0 && candidate.y + dir.y === 0) return;
-      nextDir = candidate;
-      haptic("light");
+
+      const lastPlanned = inputQueue.length > 0 ? inputQueue[inputQueue.length - 1] : dir;
+      // Запрет разворота на 180 градусов и дублирования
+      if (candidate.x + lastPlanned.x === 0 && candidate.y + lastPlanned.y === 0) return;
+      if (candidate.x === lastPlanned.x && candidate.y === lastPlanned.y) return;
+
+      if (inputQueue.length < 2) {
+        inputQueue.push(candidate);
+        haptic("light");
+      }
     }
 
     // Кнопки D-Pad
@@ -838,7 +911,7 @@
       });
     });
 
-    // Клавиатура (для тестирования с ПК)
+    // Клавиатура (для ПК)
     window.addEventListener("keydown", e => {
       const keyMap = {
         ArrowUp: "UP",
