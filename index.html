@@ -15,11 +15,14 @@
       --border-subtle: rgba(255, 255, 255, 0.08);
       --border-gold: rgba(245, 184, 46, 0.35);
       --border-green: rgba(16, 185, 129, 0.35);
+      --border-wall: rgba(249, 115, 22, 0.7);
       --text-main: #f3f6fc;
       --text-muted: #8b9bb4;
       --gold: #f5b82e;
+      --orange: #fb923c;
       --green: #10b981;
-      --green-dark: #059669;
+      --red: #f43f5e;
+      --purple: #a78bfa;
     }
 
     * {
@@ -42,7 +45,7 @@
     body {
       display: flex;
       justify-content: center;
-      padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(14px + env(safe-area-inset-bottom, 0px));
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 12px calc(14px + env(safe-area-inset-bottom, 0px));
     }
 
     .app {
@@ -50,50 +53,93 @@
       max-width: 440px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
+    }
+
+    /* Полоса Лиги сложности и Серии дней */
+    .league-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 7px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+    }
+
+    .league-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-weight: 800;
+      color: var(--green);
+    }
+
+    .league-badge.tier-1 { color: #38bdf8; }
+    .league-badge.tier-2 { color: var(--gold); }
+    .league-badge.tier-3 { color: var(--orange); }
+
+    .streak-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .pill.gold {
+      color: var(--gold);
+      border-color: rgba(245, 184, 46, 0.3);
     }
 
     /* Верхние 3 карточки статистики */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      gap: 7px;
     }
 
     .stat-card {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 14px;
-      padding: 10px 10px;
+      padding: 8px 9px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       min-width: 0;
     }
 
-    .stat-card.gold-border {
-      border-color: var(--border-gold);
-    }
-
-    .stat-card.green-border {
-      border-color: var(--border-green);
-    }
+    .stat-card.gold-border { border-color: var(--border-gold); }
+    .stat-card.green-border { border-color: var(--border-green); }
 
     .stat-label {
       display: flex;
       align-items: center;
-      gap: 5px;
-      font-size: 12px;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11px;
       color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
 
     .stat-label .sub-green {
       color: var(--green);
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .stat-value-row {
@@ -104,37 +150,49 @@
     }
 
     .stat-num {
-      font-size: clamp(20px, 5.5vw, 24px);
+      font-size: clamp(18px, 5vw, 22px);
       font-weight: 800;
       line-height: 1.1;
     }
 
-    .stat-num.gold {
-      color: var(--gold);
-    }
-
-    .stat-num.green {
-      color: var(--green);
-    }
+    .stat-num.gold { color: var(--gold); }
+    .stat-num.green { color: var(--green); }
 
     .stat-unit {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       color: var(--text-muted);
     }
 
-    .stat-unit.gold {
-      color: var(--gold);
-    }
+    .stat-unit.gold { color: var(--gold); }
 
     .stat-sub {
       margin-top: 3px;
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
     }
 
-    .stat-sub b {
-      color: var(--text-main);
+    .stat-sub b { color: var(--text-main); }
+
+    .vault-status {
+      font-size: 10.5px;
+      font-weight: 700;
+      margin-top: 3px;
+      color: #fda4af;
+    }
+
+    .vault-status.locked-in {
+      color: var(--green);
+    }
+
+    .lives-pill {
+      color: #fda4af;
+      font-weight: 800;
+      font-size: 11px;
     }
 
     /* Прогресс-бар до вывода */
@@ -142,20 +200,17 @@
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 12px;
-      padding: 9px 12px;
+      padding: 7px 11px;
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
     }
 
     .progress-label {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--gold);
       white-space: nowrap;
-      display: flex;
-      align-items: center;
-      gap: 4px;
       flex-shrink: 0;
     }
 
@@ -177,40 +232,49 @@
     }
 
     .progress-pct {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--text-muted);
       white-space: nowrap;
       flex-shrink: 0;
     }
 
-    /* Игровая арена / стартовый экран */
+    /* Игровая арена / оверлей */
     .arena-wrapper {
       position: relative;
       width: 100%;
       background: var(--bg-card-inner);
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
-      min-height: 250px;
+      min-height: 235px;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .arena-wrapper.league-1 { border-color: rgba(56, 189, 248, 0.45); }
+    .arena-wrapper.league-2 { border-color: rgba(245, 184, 46, 0.5); }
+    .arena-wrapper.league-3 { border-color: rgba(249, 115, 22, 0.65); }
+
+    .arena-wrapper.walls-active {
+      border-color: var(--border-wall);
+      box-shadow: inset 0 0 0 2px rgba(249, 115, 22, 0.3);
     }
 
     canvas#gameCanvas {
       display: block;
       width: 100%;
       aspect-ratio: 3 / 2;
-      max-height: 300px;
+      max-height: 285px;
     }
 
-    /* Стартовый и финальный оверлей */
     .overlay {
       position: relative;
       z-index: 5;
       width: 100%;
-      padding: 18px 16px 20px;
+      padding: 14px 14px 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -219,115 +283,157 @@
       background: radial-gradient(circle at top, rgba(245, 184, 46, 0.08), transparent 65%), var(--bg-card-inner);
     }
 
-    .overlay.hidden {
-      display: none;
-    }
+    .overlay.hidden { display: none; }
 
-    .arena-wrapper.playing canvas#gameCanvas {
-      display: block;
-    }
-
-    .arena-wrapper:not(.playing) canvas#gameCanvas {
-      display: none;
-    }
+    .arena-wrapper.playing canvas#gameCanvas { display: block; }
+    .arena-wrapper:not(.playing) canvas#gameCanvas { display: none; }
 
     .snake-badge {
-      width: 52px;
-      height: 52px;
-      border-radius: 16px;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
       background: linear-gradient(135deg, #f59e0b, #d97706);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 28px;
+      font-size: 24px;
       box-shadow: 0 8px 20px rgba(245, 158, 11, 0.28);
-      margin-bottom: 10px;
+      margin-bottom: 7px;
       flex-shrink: 0;
     }
 
     .overlay-title {
-      font-size: clamp(20px, 6vw, 24px);
+      font-size: clamp(18px, 5.2vw, 22px);
       font-weight: 900;
-      letter-spacing: 0.5px;
-      margin-bottom: 8px;
+      letter-spacing: 0.4px;
+      margin-bottom: 5px;
       line-height: 1.15;
     }
 
     .overlay-desc {
-      font-size: clamp(13px, 3.6vw, 14px);
-      line-height: 1.45;
+      font-size: clamp(12px, 3.3vw, 13px);
+      line-height: 1.4;
       color: #c2cde0;
-      max-width: 310px;
-      margin-bottom: 16px;
+      max-width: 330px;
+      margin-bottom: 12px;
     }
 
-    .overlay-desc .hl-green {
-      color: var(--green);
-      font-weight: 700;
-    }
+    .overlay-desc .hl-green { color: var(--green); font-weight: 700; }
+    .overlay-desc .hl-gold { color: var(--gold); font-weight: 700; }
+    .overlay-desc .hl-orange { color: var(--orange); font-weight: 700; }
+    .overlay-desc .hl-red { color: #fda4af; font-weight: 700; }
 
-    .overlay-desc .hl-gold {
-      color: var(--gold);
-      font-weight: 700;
+    .overlay-actions {
+      width: 100%;
+      max-width: 280px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
     }
 
     .btn-start {
       width: 100%;
-      max-width: 240px;
-      padding: 13px 18px;
+      padding: 11px 16px;
       border: none;
-      border-radius: 13px;
+      border-radius: 12px;
       background: linear-gradient(180deg, #10b981, #059669);
       color: #04130d;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 900;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.3px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.3);
-      transition: transform 0.1s ease;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
     }
 
-    .btn-start:active {
-      transform: scale(0.97);
-    }
+    .btn-start:active { transform: scale(0.97); }
 
-    /* Кнопка вывода */
-    .btn-withdraw {
+    .btn-life-buy {
       width: 100%;
-      padding: 12px 14px;
-      border-radius: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(244, 63, 94, 0.55);
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.22), rgba(244, 63, 94, 0.1));
+      color: #ffe4e6;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-life-buy.hidden { display: none; }
+
+    /* Панель Пауза / Вывести */
+    .btn-pause-withdraw {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 13px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-card);
       color: var(--text-main);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease;
     }
 
-    .btn-withdraw.ready {
-      background: linear-gradient(180deg, rgba(245, 184, 46, 0.2), rgba(245, 184, 46, 0.08));
+    .btn-pause-withdraw.active-pause {
+      border-color: rgba(251, 191, 36, 0.55);
+      background: #1a2236;
+    }
+
+    .pause-controls {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pause-controls.open { display: grid; }
+
+    .btn-sub-action {
+      padding: 10px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .btn-resume {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #a7f3d0;
+    }
+
+    .btn-withdraw-now {
+      background: var(--bg-card);
+      color: var(--text-muted);
+    }
+
+    .btn-withdraw-now.ready {
+      background: linear-gradient(180deg, rgba(245, 184, 46, 0.25), rgba(245, 184, 46, 0.1));
       border-color: var(--gold);
       color: #ffe08a;
-    }
-
-    .btn-withdraw:active {
-      transform: scale(0.99);
     }
 
     /* Крупный D-Pad */
     .dpad {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
     }
 
     .dpad-btn {
@@ -352,21 +458,19 @@
 
     .dpad-wide {
       width: 100%;
-      height: 46px;
+      height: 42px;
     }
 
     .dpad-middle {
       display: grid;
       grid-template-columns: 1fr 84px 1fr;
-      gap: 8px;
+      gap: 7px;
       align-items: stretch;
     }
 
-    .dpad-tall {
-      height: 76px;
-    }
+    .dpad-tall { height: 70px; }
 
-    .wrap-badge {
+    .mode-toggle-btn {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 14px;
@@ -374,23 +478,110 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      padding: 6px 4px;
+      gap: 3px;
+      padding: 5px 4px;
       text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
     }
 
-    .wrap-icon {
-      font-size: 18px;
-      line-height: 1;
+    .mode-toggle-btn.walls-on {
+      background: linear-gradient(180deg, rgba(249, 115, 22, 0.22), rgba(245, 158, 11, 0.12));
+      border-color: var(--orange);
+      box-shadow: 0 0 14px rgba(249, 115, 22, 0.22);
     }
 
-    .wrap-text {
-      font-size: 9px;
-      font-weight: 700;
+    .mode-icon { font-size: 17px; line-height: 1; }
+
+    .mode-text {
+      font-size: 8.5px;
+      font-weight: 800;
       letter-spacing: 0.3px;
-      line-height: 1.2;
+      line-height: 1.15;
       color: var(--text-muted);
       text-transform: uppercase;
+    }
+
+    .mode-toggle-btn.walls-on .mode-text { color: #fed7aa; }
+
+    /* Блок ежедневных заданий (Daily Quests) */
+    .quests-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .quests-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .quests-header span {
+      font-size: 11px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .quest-item {
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .quest-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .quest-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .quest-prog {
+      font-size: 10.5px;
+      color: var(--text-muted);
+    }
+
+    .quest-btn {
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-btn);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: default;
+    }
+
+    .quest-btn.claimable {
+      background: linear-gradient(180deg, #f59e0b, #d97706);
+      color: #0b0f19;
+      border-color: #fbbf24;
+      cursor: pointer;
+    }
+
+    .quest-btn.done {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--green);
+      border-color: rgba(16, 185, 129, 0.35);
     }
 
     /* Уведомление-тост */
@@ -404,13 +595,13 @@
       border: 1px solid rgba(255, 255, 255, 0.14);
       padding: 10px 16px;
       border-radius: 12px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
       z-index: 50;
-      max-width: 90%;
+      max-width: 92%;
       text-align: center;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
     }
@@ -423,43 +614,57 @@
 </head>
 <body>
   <div class="app">
+    <!-- Лига сложности, Серия забега и Дневной стрик -->
+    <div class="league-bar">
+      <div class="league-badge" id="leagueBadge">🌱 Лига: Новичок</div>
+      <div class="streak-pills">
+        <div class="pill gold" id="runStreakPill" title="Серия порогов скорости за забег">🔥 Серия: 0</div>
+        <div class="pill" id="dailyStreakPill" title="Дней подряд">📅 1 дн.</div>
+      </div>
+    </div>
+
     <!-- Верхняя панель статистики -->
     <div class="stats-grid">
       <div class="stat-card gold-border">
-        <div class="stat-label">🪙 Монеты</div>
+        <div class="stat-label">🪙 Пул забега</div>
         <div class="stat-value-row">
           <span class="stat-num gold" id="sessionCoins">0</span>
-          <span class="stat-unit">/ 100</span>
+          <span class="stat-unit">/ 10 🔓</span>
         </div>
+        <div class="vault-status" id="vaultStatus">До сейфа: 10 🪙</div>
       </div>
 
       <div class="stat-card green-border">
-        <div class="stat-label">⚡ Скорость <span class="sub-green" id="speedTier">0/10</span></div>
+        <div class="stat-label">⚡ Темп <span class="sub-green" id="speedTier">0/10</span></div>
         <div class="stat-value-row">
           <span class="stat-num green" id="speedMult">x1.00</span>
         </div>
+        <div class="stat-sub">Бонус: <b id="streakBonusHud">+0</b></div>
       </div>
 
       <div class="stat-card">
-        <div class="stat-label">🏦 Баланс</div>
+        <div class="stat-label">🔐 Сейф</div>
         <div class="stat-value-row">
-          <span class="stat-num" id="totalBalance">0</span>
+          <span class="stat-num" id="safeVault">0</span>
           <span class="stat-unit gold">COIN</span>
         </div>
-        <div class="stat-sub">Рекорд: <b id="bestScore">0</b></div>
+        <div class="stat-sub">
+          <span>Рек: <b id="bestScore">0</b></span>
+          <span class="lives-pill" id="livesHud">❤ 1/3</span>
+        </div>
       </div>
     </div>
 
     <!-- Прогресс до вывода -->
     <div class="progress-box">
-      <div class="progress-label">До вывода: 100 🪙</div>
+      <div class="progress-label">Вывод из сейфа: 100 🪙</div>
       <div class="progress-track">
         <div class="progress-fill" id="progressFill"></div>
       </div>
       <div class="progress-pct" id="progressPct">0%</div>
     </div>
 
-    <!-- Игровое поле / Оверлей старта -->
+    <!-- Игровое поле / Оверлей -->
     <div class="arena-wrapper" id="arenaWrapper">
       <canvas id="gameCanvas"></canvas>
 
@@ -467,18 +672,26 @@
         <div class="snake-badge">🐍</div>
         <div class="overlay-title" id="overlayTitle">COIN SNAKE</div>
         <div class="overlay-desc" id="overlayDesc">
-          Собирай золотые монетки и проходи <span class="hl-green">сквозь стены</span>!
-          Каждые <span class="hl-green">10 монет</span> скорость растёт на <span class="hl-green">10%</span>.
-          Набери <span class="hl-gold">100 монет</span> для вывода.
+          Набери <span class="hl-gold">10 🪙</span> за забег (<span class="hl-green">x1.21</span>), чтобы открыть <span class="hl-green">Накопительный сейф</span> и зафиксировать монеты!<br/>
+          Лови <span class="hl-gold">👑 Королевские монеты (+5)</span>, держи серию и используй <span class="hl-orange">Стены x2</span>.
         </div>
-        <button class="btn-start" id="startBtn">▶ НАЧАТЬ ИГРУ</button>
+        <div class="overlay-actions">
+          <button class="btn-life-buy hidden" id="buyLifeBtn">❤ Купить жизнь за 25 COIN</button>
+          <button class="btn-start" id="startBtn">▶ НАЧАТЬ ИГРУ</button>
+        </div>
       </div>
     </div>
 
-    <!-- Кнопка остановки и вывода -->
-    <button class="btn-withdraw" id="withdrawBtn">
-      ⏸ Остановить и вывести (от 100 🪙)
+    <!-- Кнопка Пауза / Вывести -->
+    <button class="btn-pause-withdraw" id="pauseWithdrawBtn">
+      ⏸ Пауза / Вывести (от 100 🪙)
     </button>
+
+    <!-- Дополнительные кнопки при паузе -->
+    <div class="pause-controls" id="pauseControls">
+      <button class="btn-sub-action btn-resume" id="resumeBtn">▶ Продолжить</button>
+      <button class="btn-sub-action btn-withdraw-now" id="withdrawNowBtn">💰 Вывести</button>
+    </div>
 
     <!-- D-Pad управление -->
     <div class="dpad">
@@ -495,10 +708,10 @@
           </svg>
         </button>
 
-        <div class="wrap-badge">
-          <div class="wrap-icon">🌀</div>
-          <div class="wrap-text">СКВОЗЬ<br />СТЕНЫ</div>
-        </div>
+        <button class="mode-toggle-btn" id="modeToggleBtn" type="button" aria-label="Переключить режим стен и множителя монет">
+          <div class="mode-icon" id="modeIcon">🌀</div>
+          <div class="mode-text" id="modeText">СКВОЗЬ<br />СТЕНЫ</div>
+        </button>
 
         <button class="dpad-btn dpad-tall" data-dir="RIGHT" aria-label="Вправо">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
@@ -513,12 +726,20 @@
         </svg>
       </button>
     </div>
+
+    <!-- Ежедневные задания -->
+    <div class="quests-card">
+      <div class="quests-header">
+        <div>🎯 Ежедневные задания</div>
+        <span>Награда сразу в Сейф</span>
+      </div>
+      <div id="questsList"></div>
+    </div>
   </div>
 
   <div class="toast" id="toast"></div>
 
   <script>
-    // Инициализация Telegram WebApp
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
       tg.ready();
@@ -544,7 +765,7 @@
       } catch (_) {}
     }
 
-    // Элементы интерфейса
+    // DOM ссылки
     const arenaWrapper = document.getElementById("arenaWrapper");
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
@@ -552,18 +773,32 @@
     const overlayTitle = document.getElementById("overlayTitle");
     const overlayDesc = document.getElementById("overlayDesc");
     const startBtn = document.getElementById("startBtn");
-    const withdrawBtn = document.getElementById("withdrawBtn");
+    const buyLifeBtn = document.getElementById("buyLifeBtn");
+    const pauseWithdrawBtn = document.getElementById("pauseWithdrawBtn");
+    const pauseControls = document.getElementById("pauseControls");
+    const resumeBtn = document.getElementById("resumeBtn");
+    const withdrawNowBtn = document.getElementById("withdrawNowBtn");
+    const modeToggleBtn = document.getElementById("modeToggleBtn");
+    const modeIcon = document.getElementById("modeIcon");
+    const modeText = document.getElementById("modeText");
 
+    const leagueBadgeEl = document.getElementById("leagueBadge");
+    const runStreakPillEl = document.getElementById("runStreakPill");
+    const dailyStreakPillEl = document.getElementById("dailyStreakPill");
     const sessionCoinsEl = document.getElementById("sessionCoins");
+    const vaultStatusEl = document.getElementById("vaultStatus");
     const speedTierEl = document.getElementById("speedTier");
     const speedMultEl = document.getElementById("speedMult");
-    const totalBalanceEl = document.getElementById("totalBalance");
+    const streakBonusHudEl = document.getElementById("streakBonusHud");
+    const safeVaultEl = document.getElementById("safeVault");
     const bestScoreEl = document.getElementById("bestScore");
+    const livesHudEl = document.getElementById("livesHud");
     const progressFillEl = document.getElementById("progressFill");
     const progressPctEl = document.getElementById("progressPct");
+    const questsListEl = document.getElementById("questsList");
     const toastEl = document.getElementById("toast");
 
-    // Параметры сетки с поддержкой Retina / High-DPI для максимально чёткой и плавной картинки
+    // Сетка арены
     const COLS = 24;
     const ROWS = 16;
     const CELL = 20;
@@ -575,21 +810,71 @@
     canvas.height = LOGICAL_H * DPR;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-    // Более медленная и плавная базовая скорость на старте (255 мс на клетку)
+    // Баланс экономики и геймплея
     const BASE_STEP_MS = 255;
     const WITHDRAW_MIN = 100;
+    const LIFE_COST = 25;
+    const MAX_LIVES = 3;
+    const VAULT_UNLOCK_COINS = 10; // Порог открытия сейфа в забеге (защита от перезаходов на лёгком старте)
 
-    // Состояние игры и прогресса
-    let totalBalance = Number(localStorage.getItem("cs_balance") || 0);
+    let safeVault = Number(localStorage.getItem("cs_vault") || 0);
     let bestScore = Number(localStorage.getItem("cs_best") || 0);
+    let ownedLives = Math.min(MAX_LIVES, Math.max(1, Number(localStorage.getItem("cs_lives") || 1)));
+    let wallsMode = false;
 
+    // Серии и ежедневный стрик
+    const todayKey = new Date().toISOString().slice(0, 10);
+    let dailyData = JSON.parse(localStorage.getItem("cs_daily") || "null");
+    if (!dailyData || dailyData.date !== todayKey) {
+      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      const nextStreak = dailyData && dailyData.date === yesterday ? (dailyData.streak || 1) + 1 : 1;
+      dailyData = {
+        date: todayKey,
+        streak: nextStreak,
+        qRun30: 0,
+        qWallCoins: 0,
+        qRoyal: 0,
+        claimed: {}
+      };
+      localStorage.setItem("cs_daily", JSON.stringify(dailyData));
+    }
+
+    const QUEST_DEFS = [
+      { id: "qRun30", title: "Набери 30 монет за один забег", target: 30, reward: 15, getVal: () => dailyData.qRun30 },
+      { id: "qWallCoins", title: "Собери 20 монет в режиме «Стены x2»", target: 20, reward: 15, getVal: () => dailyData.qWallCoins },
+      { id: "qRoyal", title: "Поймай 2 Королевские монеты 👑", target: 2, reward: 20, getVal: () => dailyData.qRoyal }
+    ];
+
+    function saveDaily() {
+      localStorage.setItem("cs_daily", JSON.stringify(dailyData));
+    }
+
+    function saveVault() {
+      localStorage.setItem("cs_vault", String(safeVault));
+    }
+
+    function saveLives() {
+      localStorage.setItem("cs_lives", String(ownedLives));
+    }
+
+    // Игровое состояние
     let snake = [];
     let prevSnake = [];
     let dir = { x: 1, y: 0 };
     let inputQueue = [];
     let coin = { x: 10, y: 8 };
-    let sessionCoins = 0;
+    let royalCoin = null; // { x, y, expiresAt }
+    let royalSpawnTimer = 6000;
+
+    let sessionCoins = 0;       // Незакреплённые монеты до открытия сейфа (< 10)
+    let sessionVaulted = 0;     // Сколько уже переведено в сейф в этом забеге
+    let runStreak = 0;          // Счётчик серий (пройденных порогов скорости за забег)
+    let streakBonusEarned = 0;  // Накопленный бонус за серию в забеге
+    let vaultUnlockedInRun = false;
+
+    let invulnTimer = 0;
     let isRunning = false;
+    let isPaused = false;
     let lastTime = 0;
     let accumulator = 0;
     let animFrameId = null;
@@ -599,39 +884,164 @@
       toastEl.textContent = msg;
       toastEl.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2700);
+    }
+
+    function getTotalRunCoins() {
+      return sessionCoins + sessionVaulted;
     }
 
     function getSpeedLevel() {
-      return Math.floor(sessionCoins / 10);
+      return Math.floor(getTotalRunCoins() / 10);
     }
 
     function getSpeedMultiplier() {
       return Math.pow(1.1, getSpeedLevel());
     }
 
+    function getLeagueInfo(level) {
+      if (level >= 5) return { name: "🔥 Мастер стен", cls: "tier-3", arenaCls: "league-3" };
+      if (level >= 3) return { name: "⚡ Турбо", cls: "tier-2", arenaCls: "league-2" };
+      if (level >= 1) return { name: "🚀 Разгон", cls: "tier-1", arenaCls: "league-1" };
+      return { name: "🌱 Новичок", cls: "", arenaCls: "" };
+    }
+
+    function updateModeUI() {
+      if (wallsMode) {
+        modeToggleBtn.classList.add("walls-on");
+        arenaWrapper.classList.add("walls-active");
+        modeIcon.textContent = "🧱";
+        modeText.innerHTML = "СТЕНЫ<br />X2 МОНЕТ";
+      } else {
+        modeToggleBtn.classList.remove("walls-on");
+        arenaWrapper.classList.remove("walls-active");
+        modeIcon.textContent = "🌀";
+        modeText.innerHTML = "СКВОЗЬ<br />СТЕНЫ";
+      }
+    }
+
+    function toggleWallsMode() {
+      wallsMode = !wallsMode;
+      updateModeUI();
+      haptic("medium");
+      if (wallsMode) {
+        showToast("🧱 Режим «Стены» включён: монеты дают x2!");
+      } else {
+        showToast("🌀 Режим «Сквозь стены» включён: монеты дают x1");
+      }
+    }
+
+    function renderQuests() {
+      questsListEl.innerHTML = "";
+      QUEST_DEFS.forEach(q => {
+        const cur = Math.min(q.target, q.getVal());
+        const claimed = Boolean(dailyData.claimed[q.id]);
+        const ready = cur >= q.target && !claimed;
+
+        const row = document.createElement("div");
+        row.className = "quest-item";
+
+        const info = document.createElement("div");
+        info.className = "quest-info";
+        info.innerHTML = `
+          <div class="quest-title">${q.title}</div>
+          <div class="quest-prog">Прогресс: ${cur} / ${q.target} • Награда: +${q.reward} COIN</div>
+        `;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quest-btn" + (claimed ? " done" : ready ? " claimable" : "");
+        btn.textContent = claimed ? "✓ Получено" : ready ? `Забрать +${q.reward}` : `${cur}/${q.target}`;
+
+        if (ready) {
+          btn.addEventListener("click", () => {
+            dailyData.claimed[q.id] = true;
+            saveDaily();
+            safeVault += q.reward;
+            saveVault();
+            updateHUD();
+            renderQuests();
+            haptic("success");
+            showToast(`🎯 Задание выполнено! +${q.reward} COIN в Накопительный сейф`);
+          });
+        }
+
+        row.appendChild(info);
+        row.appendChild(btn);
+        questsListEl.appendChild(row);
+      });
+    }
+
+    function updateBuyLifeButton() {
+      if (ownedLives >= MAX_LIVES) {
+        buyLifeBtn.classList.add("hidden");
+        return;
+      }
+      if (safeVault >= LIFE_COST && !isRunning) {
+        buyLifeBtn.classList.remove("hidden");
+        buyLifeBtn.textContent = `❤ Купить жизнь за ${LIFE_COST} COIN (${ownedLives}/${MAX_LIVES})`;
+      } else if (isRunning && isPaused && safeVault >= LIFE_COST && ownedLives < MAX_LIVES) {
+        buyLifeBtn.classList.remove("hidden");
+        buyLifeBtn.textContent = `❤ Докупить жизнь за ${LIFE_COST} COIN (${ownedLives}/${MAX_LIVES})`;
+      } else {
+        buyLifeBtn.classList.add("hidden");
+      }
+    }
+
     function updateHUD() {
+      const totalRun = getTotalRunCoins();
       const level = getSpeedLevel();
       const mult = getSpeedMultiplier();
-      const totalAvailable = totalBalance + sessionCoins;
-      const pct = Math.min(100, Math.floor((totalAvailable / WITHDRAW_MIN) * 100));
+      const league = getLeagueInfo(level);
 
-      sessionCoinsEl.textContent = sessionCoins;
+      leagueBadgeEl.textContent = `Лига: ${league.name}`;
+      leagueBadgeEl.className = `league-badge ${league.cls}`;
+
+      arenaWrapper.classList.remove("league-1", "league-2", "league-3");
+      if (league.arenaCls) arenaWrapper.classList.add(league.arenaCls);
+
+      runStreakPillEl.textContent = `🔥 Серия: ${runStreak}`;
+      dailyStreakPillEl.textContent = `📅 ${dailyData.streak} дн.`;
+
+      if (vaultUnlockedInRun) {
+        sessionCoinsEl.textContent = totalRun;
+        vaultStatusEl.textContent = "🔐 Сейф открыт!";
+        vaultStatusEl.classList.add("locked-in");
+      } else {
+        sessionCoinsEl.textContent = sessionCoins;
+        const left = Math.max(0, VAULT_UNLOCK_COINS - sessionCoins);
+        vaultStatusEl.textContent = `До сейфа: ${left} 🪙`;
+        vaultStatusEl.classList.remove("locked-in");
+      }
+
       speedTierEl.textContent = `${Math.min(level, 10)}/10`;
       speedMultEl.textContent = `x${mult.toFixed(2)}`;
-      totalBalanceEl.textContent = totalBalance;
-      bestScoreEl.textContent = bestScore;
+      streakBonusHudEl.textContent = `+${streakBonusEarned}`;
 
+      safeVaultEl.textContent = safeVault;
+      bestScoreEl.textContent = bestScore;
+      livesHudEl.textContent = `❤ ${ownedLives}/${MAX_LIVES}`;
+
+      const pct = Math.min(100, Math.floor((safeVault / WITHDRAW_MIN) * 100));
       progressFillEl.style.width = `${pct}%`;
       progressPctEl.textContent = `${pct}%`;
 
-      if (totalAvailable >= WITHDRAW_MIN) {
-        withdrawBtn.classList.add("ready");
-        withdrawBtn.textContent = `💰 Вывести ${totalAvailable} COIN`;
+      if (safeVault >= WITHDRAW_MIN) {
+        withdrawNowBtn.classList.add("ready");
+        withdrawNowBtn.textContent = `💰 Вывести (${safeVault})`;
       } else {
-        withdrawBtn.classList.remove("ready");
-        withdrawBtn.textContent = `⏸ Остановить и вывести (от 100 🪙)`;
+        withdrawNowBtn.classList.remove("ready");
+        withdrawNowBtn.textContent = `💰 Вывести (100+)`;
       }
+
+      updateBuyLifeButton();
+    }
+
+    function isCellOccupied(x, y) {
+      if (snake.some(seg => seg.x === x && seg.y === y)) return true;
+      if (coin && coin.x === x && coin.y === y) return true;
+      if (royalCoin && royalCoin.x === x && royalCoin.y === y) return true;
+      return false;
     }
 
     function spawnCoin() {
@@ -643,18 +1053,147 @@
           y: Math.floor(Math.random() * ROWS)
         };
         attempts++;
-      } while (
-        attempts < 250 &&
-        snake.some(seg => seg.x === pos.x && seg.y === pos.y)
-      );
+      } while (attempts < 250 && isCellOccupied(pos.x, pos.y));
       coin = pos;
+    }
+
+    function spawnRoyalCoin(now) {
+      let pos;
+      let attempts = 0;
+      do {
+        pos = {
+          x: Math.floor(Math.random() * COLS),
+          y: Math.floor(Math.random() * ROWS)
+        };
+        attempts++;
+      } while (attempts < 250 && isCellOccupied(pos.x, pos.y));
+      royalCoin = {
+        x: pos.x,
+        y: pos.y,
+        expiresAt: now + 8500 // 8.5 секунд на сбор редкой монеты
+      };
+      showToast("👑 Появилась Королевская монета (+5 COIN)!");
     }
 
     function cloneSnake(list) {
       return list.map(s => ({ x: s.x, y: s.y }));
     }
 
+    function addCoinsToRun(amount, isRoyal = false) {
+      const prevLevel = getSpeedLevel();
+
+      if (vaultUnlockedInRun) {
+        sessionVaulted += amount;
+        safeVault += amount;
+        saveVault();
+      } else {
+        sessionCoins += amount;
+        if (sessionCoins >= VAULT_UNLOCK_COINS) {
+          vaultUnlockedInRun = true;
+          sessionVaulted = sessionCoins;
+          safeVault += sessionVaulted;
+          sessionCoins = 0;
+          saveVault();
+          haptic("success");
+          showToast(`🔐 Сейф открыт! +${sessionVaulted} COIN закреплено в балансе!`);
+        }
+      }
+
+      const totalRun = getTotalRunCoins();
+      if (totalRun > bestScore) {
+        bestScore = totalRun;
+        localStorage.setItem("cs_best", String(bestScore));
+      }
+
+      // Обновление прогресса ежедневных квестов
+      if (totalRun > dailyData.qRun30) dailyData.qRun30 = totalRun;
+      if (wallsMode) dailyData.qWallCoins += amount;
+      if (isRoyal) dailyData.qRoyal += 1;
+      saveDaily();
+      renderQuests();
+
+      // Проверка перехода на новый уровень скорости и бонус серии
+      const newLevel = getSpeedLevel();
+      if (newLevel > prevLevel) {
+        const gainedLevels = newLevel - prevLevel;
+        runStreak += gainedLevels;
+        const streakReward = runStreak * 2; // +2, +4, +6... COIN за удержание длинной серии
+        streakBonusEarned += streakReward;
+
+        if (vaultUnlockedInRun) {
+          sessionVaulted += streakReward;
+          safeVault += streakReward;
+          saveVault();
+        }
+        showToast(`🔥 Серия ${runStreak}! Темп x${getSpeedMultiplier().toFixed(2)} и бонус +${streakReward} COIN в Сейф!`);
+      }
+    }
+
+    function buyExtraLife() {
+      if (ownedLives >= MAX_LIVES) {
+        showToast(`У вас уже максимум жизней (${MAX_LIVES}/${MAX_LIVES})`);
+        return;
+      }
+      if (safeVault < LIFE_COST) {
+        showToast(`В сейфе нужно минимум ${LIFE_COST} COIN`);
+        haptic("warning");
+        return;
+      }
+
+      safeVault -= LIFE_COST;
+      saveVault();
+      ownedLives += 1;
+      saveLives();
+      updateHUD();
+      haptic("success");
+      showToast(`❤ Куплена 1 жизнь (-${LIFE_COST} COIN). Запас: ${ownedLives}/${MAX_LIVES}`);
+    }
+
+    function setPauseState(paused) {
+      if (!isRunning) return;
+      isPaused = paused;
+      if (isPaused) {
+        cancelAnimationFrame(animFrameId);
+        pauseControls.classList.add("open");
+        pauseWithdrawBtn.classList.add("active-pause");
+        arenaWrapper.classList.remove("playing");
+        startOverlay.classList.remove("hidden");
+
+        const totalRun = getTotalRunCoins();
+        overlayTitle.textContent = "ПАУЗА";
+        overlayDesc.innerHTML =
+          `Собрано в забеге: <span class="hl-gold">${totalRun} COIN</span> • Серия: <span class="hl-green">${runStreak}</span>.<br/>` +
+          (vaultUnlockedInRun
+            ? `Монеты уже защищены в <span class="hl-green">Накопительном сейфе</span> (${safeVault} COIN).`
+            : `Соберите ещё <span class="hl-red">${VAULT_UNLOCK_COINS - sessionCoins} 🪙</span>, чтобы перевести пул в Сейф!`);
+        startBtn.textContent = "▶ ПРОДОЛЖИТЬ";
+        updateHUD();
+      } else {
+        pauseControls.classList.remove("open");
+        pauseWithdrawBtn.classList.remove("active-pause");
+        startOverlay.classList.add("hidden");
+        arenaWrapper.classList.add("playing");
+        lastTime = performance.now();
+        animFrameId = requestAnimationFrame(gameLoop);
+      }
+    }
+
     function startGame() {
+      if (isRunning && isPaused) {
+        setPauseState(false);
+        return;
+      }
+
+      // Защита от фарма перезаходом на лёгком старте: если в прошлом забеге сейф не был открыт (< 10 монет), пул сгорает
+      if (sessionCoins > 0 && !vaultUnlockedInRun) {
+        showToast("Незакреплённый пул (< 10 🪙) сгорел при новом старте!");
+      }
+
+      if (ownedLives <= 0) {
+        ownedLives = 1;
+        saveLives();
+      }
+
       snake = [
         { x: 6, y: 8 },
         { x: 5, y: 8 },
@@ -668,11 +1207,23 @@
       dir = { x: 1, y: 0 };
       inputQueue = [];
       sessionCoins = 0;
+      sessionVaulted = 0;
+      runStreak = 0;
+      streakBonusEarned = 0;
+      vaultUnlockedInRun = false;
+      royalCoin = null;
+      royalSpawnTimer = 6000;
+      invulnTimer = 0;
       accumulator = 0;
       isRunning = true;
+      isPaused = false;
+
+      pauseControls.classList.remove("open");
+      pauseWithdrawBtn.classList.remove("active-pause");
 
       spawnCoin();
       updateHUD();
+      updateModeUI();
 
       arenaWrapper.classList.add("playing");
       startOverlay.classList.add("hidden");
@@ -685,79 +1236,139 @@
 
     function finishRun(reason = "gameover") {
       isRunning = false;
+      isPaused = false;
       cancelAnimationFrame(animFrameId);
+      pauseControls.classList.remove("open");
+      pauseWithdrawBtn.classList.remove("active-pause");
 
-      if (sessionCoins > 0) {
-        totalBalance += sessionCoins;
-        localStorage.setItem("cs_balance", String(totalBalance));
-      }
-      if (sessionCoins > bestScore) {
-        bestScore = sessionCoins;
-        localStorage.setItem("cs_best", String(bestScore));
-      }
+      const totalRun = getTotalRunCoins();
+      const lostUnvaulted = !vaultUnlockedInRun ? sessionCoins : 0;
 
-      const earned = sessionCoins;
       sessionCoins = 0;
+      sessionVaulted = 0;
+      ownedLives = 1; // Базовая 1 жизнь на следующий забег
+      saveLives();
       updateHUD();
 
       arenaWrapper.classList.remove("playing");
       startOverlay.classList.remove("hidden");
 
       if (reason === "withdraw") {
+        const paidOut = safeVault;
+        safeVault = 0;
+        saveVault();
+        updateHUD();
         overlayTitle.textContent = "ЗАЯВКА НА ВЫВОД";
-        overlayDesc.innerHTML = `Собрано и зачислено: <span class="hl-gold">${earned} COIN</span>.<br/>Общий баланс: <span class="hl-green">${totalBalance} COIN</span>.`;
+        overlayDesc.innerHTML =
+          `Из Накопительного сейфа оформлено к выводу: <span class="hl-gold">${paidOut} COIN</span>!<br/>` +
+          `Можете сразу начать новый забег.`;
         startBtn.textContent = "▶ ИГРАТЬ СНОВА";
         haptic("success");
       } else {
-        overlayTitle.textContent = "ИГРА ОКОНЧЕНА";
-        overlayDesc.innerHTML = `За забег собрано: <span class="hl-gold">${earned} COIN</span>.<br/>Общий баланс: <span class="hl-green">${totalBalance} COIN</span>.`;
+        const titleMap = {
+          wall: "УДАР О СТЕНУ",
+          gameover: "ИГРА ОКОНЧЕНА"
+        };
+        overlayTitle.textContent = titleMap[reason] || "ИГРА ОКОНЧЕНА";
+        overlayDesc.innerHTML =
+          `Результат забега: <span class="hl-gold">${totalRun} COIN</span> (серия: <span class="hl-green">${runStreak}</span>).<br/>` +
+          (vaultUnlockedInRun
+            ? `Все монеты сохранены в <span class="hl-green">Сейфе (${safeVault} COIN)</span>!`
+            : `Сгорело <span class="hl-red">${lostUnvaulted} 🪙</span> (до открытия Сейфа не хватило ${VAULT_UNLOCK_COINS - lostUnvaulted} 🪙).`);
         startBtn.textContent = "▶ ИГРАТЬ ЕЩЁ РАЗ";
         haptic("error");
       }
     }
 
-    function step() {
+    function handleCollision(reason) {
+      if (invulnTimer > 0) return;
+
+      if (ownedLives > 1) {
+        ownedLives -= 1;
+        saveLives();
+        invulnTimer = 1700;
+
+        // Если врезались в стену — разворачиваем змейку в центр арены, чтобы не застряла
+        if (reason === "wall") {
+          const cx = Math.floor(COLS / 2);
+          const cy = Math.floor(ROWS / 2);
+          const len = snake.length;
+          snake = [];
+          for (let i = 0; i < len; i++) {
+            snake.push({ x: (cx - i + COLS) % COLS, y: cy });
+          }
+          prevSnake = cloneSnake(snake);
+          dir = { x: 1, y: 0 };
+          inputQueue = [];
+        }
+
+        updateHUD();
+        haptic("warning");
+        showToast(`❤ Сработала запасная жизнь! Осталось: ${ownedLives}/${MAX_LIVES}`);
+        return;
+      }
+
+      finishRun(reason);
+    }
+
+    function step(now) {
       prevSnake = cloneSnake(snake);
 
       if (inputQueue.length > 0) {
         dir = inputQueue.shift();
       }
 
+      const rawX = snake[0].x + dir.x;
+      const rawY = snake[0].y + dir.y;
+
+      if (wallsMode && (rawX < 0 || rawX >= COLS || rawY < 0 || rawY >= ROWS)) {
+        handleCollision("wall");
+        return;
+      }
+
       const head = {
-        x: (snake[0].x + dir.x + COLS) % COLS,
-        y: (snake[0].y + dir.y + ROWS) % ROWS
+        x: (rawX + COLS) % COLS,
+        y: (rawY + ROWS) % ROWS
       };
 
-      // Проверка столкновения с телом змейки (без учёта хвоста, который уйдёт)
       const bodyToCheck = snake.slice(0, snake.length - 1);
       if (bodyToCheck.some(seg => seg.x === head.x && seg.y === head.y)) {
-        finishRun("gameover");
+        handleCollision("gameover");
         return;
       }
 
       snake.unshift(head);
 
-      if (head.x === coin.x && head.y === coin.y) {
-        sessionCoins += 1;
-        // Добавляем дубликат хвоста в prevSnake, чтобы новый сегмент плавно вырастал без скачка
-        prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
+      let grew = false;
 
-        if (sessionCoins > bestScore) {
-          bestScore = sessionCoins;
-          localStorage.setItem("cs_best", String(bestScore));
-        }
-        haptic("light");
-        if (sessionCoins % 10 === 0) {
-          showToast(`⚡ Скорость увеличена! (${getSpeedMultiplier().toFixed(2)}x)`);
-        }
+      // Обычная монета
+      if (head.x === coin.x && head.y === coin.y) {
+        const reward = wallsMode ? 2 : 1;
+        addCoinsToRun(reward, false);
         spawnCoin();
+        grew = true;
+        haptic("light");
+      }
+
+      // Королевская монета (+5 или +10 в режиме стен)
+      if (royalCoin && head.x === royalCoin.x && head.y === royalCoin.y) {
+        const royalReward = wallsMode ? 10 : 5;
+        royalCoin = null;
+        royalSpawnTimer = 9000;
+        addCoinsToRun(royalReward, true);
+        grew = true;
+        haptic("success");
+        showToast(`👑 Королевская монета! +${royalReward} COIN`);
+      }
+
+      if (grew) {
+        prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
         updateHUD();
       } else {
         snake.pop();
       }
     }
 
-    // Плавная интерполяция координат с учётом телепортации через края экрана
     function lerpWrap(from, to, t, max) {
       let delta = to - from;
       if (delta > max / 2) delta -= max;
@@ -769,7 +1380,6 @@
       ctx.fillStyle = "#0e1422";
       ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
-      // Лёгкая сетка арены
       ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
       ctx.lineWidth = 1;
       for (let x = 0; x <= COLS; x++) {
@@ -785,7 +1395,15 @@
         ctx.stroke();
       }
 
-      // Мягкая пульсация золотой монетки
+      if (wallsMode) {
+        ctx.save();
+        ctx.strokeStyle = "#fb923c";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(2, 2, LOGICAL_W - 4, LOGICAL_H - 4);
+        ctx.restore();
+      }
+
+      // Обычная монета
       const pulse = 1 + Math.sin(now * 0.006) * 0.07;
       const cx = coin.x * CELL + CELL / 2;
       const cy = coin.y * CELL + CELL / 2;
@@ -802,7 +1420,35 @@
       ctx.fill();
       ctx.restore();
 
-      // Вычисляем плавные позиции всех сегментов змейки
+      // Королевская бонусная монета с индикатором таймера
+      if (royalCoin) {
+        const remainRatio = Math.max(0, (royalCoin.expiresAt - now) / 8500);
+        const rx = royalCoin.x * CELL + CELL / 2;
+        const ry = royalCoin.y * CELL + CELL / 2;
+        const rPulse = 1 + Math.sin(now * 0.012) * 0.1;
+
+        ctx.save();
+        ctx.strokeStyle = "#a78bfa";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(rx, ry, CELL * 0.46, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * remainRatio);
+        ctx.stroke();
+
+        ctx.fillStyle = "#c084fc";
+        ctx.shadowColor = "rgba(192, 132, 252, 0.8)";
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(rx, ry, CELL * 0.36 * rPulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("★", rx, ry + 0.5);
+        ctx.restore();
+      }
+
       const renderPoints = snake.map((curr, idx) => {
         const prev = prevSnake[idx] || curr;
         return {
@@ -811,11 +1457,12 @@
         };
       });
 
-      // Рисуем соединительные перемычки между соседними сегментами для монолитной плавности
+      const blinkHide = invulnTimer > 0 && Math.floor(now / 90) % 2 === 0;
+      if (blinkHide) return;
+
       for (let i = 0; i < renderPoints.length - 1; i++) {
         const a = renderPoints[i];
         const b = renderPoints[i + 1];
-        // Не соединяем через всю арену при переходе через границу экрана
         if (Math.abs(a.x - b.x) > 1.5 || Math.abs(a.y - b.y) > 1.5) continue;
 
         const midX = ((a.x + b.x) / 2) * CELL + CELL / 2;
@@ -828,7 +1475,6 @@
         ctx.fill();
       }
 
-      // Рисуем сегменты от хвоста к голове
       for (let idx = renderPoints.length - 1; idx >= 0; idx--) {
         const pt = renderPoints[idx];
         const isHead = idx === 0;
@@ -843,7 +1489,6 @@
         ctx.fill();
 
         if (isHead) {
-          // Глаза поворачиваются в сторону движения
           const eyeOffsetX = dir.x * 2.5;
           const eyeOffsetY = dir.y * 2.5;
           const perpX = -dir.y * 3.2;
@@ -859,16 +1504,33 @@
     }
 
     function gameLoop(now) {
-      if (!isRunning) return;
+      if (!isRunning || isPaused) return;
       const dt = Math.min(now - lastTime, 100);
       lastTime = now;
       accumulator += dt;
 
+      if (invulnTimer > 0) {
+        invulnTimer = Math.max(0, invulnTimer - dt);
+      }
+
+      // Управление появлением и исчезновением Королевской монеты
+      if (royalCoin) {
+        if (now >= royalCoin.expiresAt) {
+          royalCoin = null;
+          royalSpawnTimer = 8000;
+        }
+      } else {
+        royalSpawnTimer -= dt;
+        if (royalSpawnTimer <= 0) {
+          spawnRoyalCoin(now);
+        }
+      }
+
       const stepInterval = BASE_STEP_MS / getSpeedMultiplier();
       while (accumulator >= stepInterval) {
-        step();
+        step(now);
         accumulator -= stepInterval;
-        if (!isRunning) return;
+        if (!isRunning || isPaused) return;
       }
 
       const alpha = accumulator / stepInterval;
@@ -877,7 +1539,7 @@
     }
 
     function setDirection(newDir) {
-      if (!isRunning) return;
+      if (!isRunning || isPaused) return;
       const map = {
         UP: { x: 0, y: -1 },
         DOWN: { x: 0, y: 1 },
@@ -888,7 +1550,6 @@
       if (!candidate) return;
 
       const lastPlanned = inputQueue.length > 0 ? inputQueue[inputQueue.length - 1] : dir;
-      // Запрет разворота на 180 градусов и дублирования
       if (candidate.x + lastPlanned.x === 0 && candidate.y + lastPlanned.y === 0) return;
       if (candidate.x === lastPlanned.x && candidate.y === lastPlanned.y) return;
 
@@ -898,7 +1559,11 @@
       }
     }
 
-    // Кнопки D-Pad
+    modeToggleBtn.addEventListener("click", e => {
+      e.preventDefault();
+      toggleWallsMode();
+    });
+
     document.querySelectorAll(".dpad-btn").forEach(btn => {
       const direction = btn.dataset.dir;
       btn.addEventListener("pointerdown", e => {
@@ -911,7 +1576,6 @@
       });
     });
 
-    // Клавиатура (для ПК)
     window.addEventListener("keydown", e => {
       const keyMap = {
         ArrowUp: "UP",
@@ -926,27 +1590,47 @@
       if (keyMap[e.code]) {
         e.preventDefault();
         setDirection(keyMap[e.code]);
+      } else if (e.code === "Space" || e.code === "Escape") {
+        if (isRunning) {
+          e.preventDefault();
+          setPauseState(!isPaused);
+        }
       }
     });
 
     startBtn.addEventListener("click", startGame);
+    buyLifeBtn.addEventListener("click", buyExtraLife);
 
-    withdrawBtn.addEventListener("click", () => {
-      const totalAvailable = totalBalance + sessionCoins;
-      if (totalAvailable < WITHDRAW_MIN) {
-        showToast(`Нужно минимум 100 COIN (сейчас ${totalAvailable})`);
-        haptic("warning");
-        return;
-      }
+    pauseWithdrawBtn.addEventListener("click", () => {
       if (isRunning) {
-        finishRun("withdraw");
+        setPauseState(!isPaused);
+        haptic("light");
       } else {
-        showToast(`Доступно к выводу: ${totalAvailable} COIN!`);
-        haptic("success");
+        if (safeVault >= WITHDRAW_MIN) {
+          finishRun("withdraw");
+        } else {
+          showToast(`В Сейфе нужно от 100 COIN для вывода (сейчас ${safeVault})`);
+          haptic("warning");
+        }
       }
     });
 
-    // Первичная отрисовка
+    resumeBtn.addEventListener("click", () => {
+      setPauseState(false);
+      haptic("light");
+    });
+
+    withdrawNowBtn.addEventListener("click", () => {
+      if (safeVault < WITHDRAW_MIN) {
+        showToast(`В Сейфе нужно от 100 COIN (сейчас: ${safeVault})`);
+        haptic("warning");
+        return;
+      }
+      finishRun("withdraw");
+    });
+
+    updateModeUI();
+    renderQuests();
     updateHUD();
   </script>
 </body>
