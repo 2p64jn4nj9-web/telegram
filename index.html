@@ -450,11 +450,11 @@
       color: #ffe08a;
     }
 
-    /* Крупный D-Pad */
+    /* Крупный D-Pad с увеличенными кнопками Вверх и Вниз */
     .dpad {
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 8px;
     }
 
     .dpad-btn {
@@ -479,17 +479,17 @@
 
     .dpad-wide {
       width: 100%;
-      height: 42px;
+      height: 56px;
     }
 
     .dpad-middle {
       display: grid;
-      grid-template-columns: 1fr 84px 1fr;
-      gap: 7px;
+      grid-template-columns: 1fr 86px 1fr;
+      gap: 8px;
       align-items: stretch;
     }
 
-    .dpad-tall { height: 70px; }
+    .dpad-tall { height: 68px; }
 
     .mode-toggle-btn {
       background: var(--bg-card);
@@ -504,12 +504,20 @@
       text-align: center;
       cursor: pointer;
       touch-action: manipulation;
+      transition: opacity 0.2s ease, filter 0.2s ease;
     }
 
     .mode-toggle-btn.walls-on {
       background: linear-gradient(180deg, rgba(249, 115, 22, 0.22), rgba(245, 158, 11, 0.12));
       border-color: var(--orange);
       box-shadow: 0 0 14px rgba(249, 115, 22, 0.22);
+    }
+
+    .mode-toggle-btn.locked-in-game {
+      opacity: 0.42;
+      filter: grayscale(0.45);
+      cursor: not-allowed;
+      pointer-events: none;
     }
 
     .mode-icon { font-size: 17px; line-height: 1; }
@@ -695,7 +703,7 @@
         <div class="overlay-title" id="overlayTitle">COIN SNAKE</div>
         <div class="overlay-desc" id="overlayDesc">
           На старте <span class="hl-red">3 жизни (❤️❤️❤️)</span>. При ударе — <span class="hl-gold">1 сек стоп</span> в месте контакта и <span class="hl-green">3 сек мигающей защиты</span>.<br/>
-          От <span class="hl-gold">10 🪙</span> за забег открывается <span class="hl-green">Сейф</span>, а <span class="hl-orange">Стены x2</span> удваивают монеты!
+          Режим <span class="hl-orange">Стены x2</span> выбирается до старта и удваивает монеты!
         </div>
         <div class="overlay-actions">
           <button class="btn-life-buy hidden" id="buyLifeBtn">❤ Купить жизнь за 25 COIN</button>
@@ -718,7 +726,7 @@
     <!-- D-Pad управление -->
     <div class="dpad">
       <button class="dpad-btn dpad-wide" data-dir="UP" aria-label="Вверх">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="18 15 12 9 6 15"></polyline>
         </svg>
       </button>
@@ -743,7 +751,7 @@
       </div>
 
       <button class="dpad-btn dpad-wide" data-dir="DOWN" aria-label="Вниз">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>
       </button>
@@ -874,7 +882,6 @@
       localStorage.setItem("cs_vault", String(safeVault));
     }
 
-    // Состояние игры и сохранённый прерванный забег для докупки жизни после 0 жизней
     let snake = [];
     let prevSnake = [];
     let dir = { x: 1, y: 0 };
@@ -892,7 +899,7 @@
     let lives = START_LIVES;
     let hitStopTimer = 0;
     let invulnTimer = 0;
-    let pendingReviveSnapshot = null; // Позволяет докупить жизнь за 25 COIN даже после потери всех жизней
+    let pendingReviveSnapshot = null;
 
     let isRunning = false;
     let isPaused = false;
@@ -933,6 +940,12 @@
     }
 
     function updateModeUI() {
+      // Режим стен можно менять только до старта игры
+      const locked = isRunning;
+      modeToggleBtn.disabled = locked;
+      modeToggleBtn.setAttribute("aria-disabled", String(locked));
+      modeToggleBtn.classList.toggle("locked-in-game", locked);
+
       if (wallsMode) {
         modeToggleBtn.classList.add("walls-on");
         arenaWrapper.classList.add("walls-active");
@@ -947,6 +960,7 @@
     }
 
     function toggleWallsMode() {
+      if (isRunning) return;
       wallsMode = !wallsMode;
       updateModeUI();
       haptic("medium");
@@ -1060,6 +1074,7 @@
       }
 
       updateBuyLifeButton();
+      updateModeUI();
     }
 
     function isCellOccupied(x, y) {
@@ -1159,7 +1174,6 @@
         return;
       }
 
-      // Докупка жизни после исчерпания всех жизней (0/3): возвращаем забег в точку контакта
       if (!isRunning && pendingReviveSnapshot) {
         const snap = pendingReviveSnapshot;
         pendingReviveSnapshot = null;
@@ -1202,7 +1216,6 @@
         return;
       }
 
-      // Докупка жизни на паузе (если меньше 3 жизней)
       if (isRunning && isPaused && lives < MAX_LIVES) {
         safeVault -= LIFE_COST;
         saveVault();
@@ -1248,7 +1261,6 @@
         return;
       }
 
-      // Если игрок начинает заново и сбрасывает незавершённый спас-снапшот, фиксируем его монеты при >= 10
       if (pendingReviveSnapshot) {
         if (pendingReviveSnapshot.vaultUnlockedInRun) {
           saveVault();
@@ -1294,7 +1306,6 @@
 
       spawnCoin();
       updateHUD();
-      updateModeUI();
 
       arenaWrapper.classList.add("playing");
       startOverlay.classList.add("hidden");
@@ -1382,7 +1393,6 @@
       updateHUD();
       haptic("error");
 
-      // Фиксируем голову ровно в точке удара/укуса (без переноса на середину или другой край)
       if (impactPos) {
         snake[0] = { x: impactPos.x, y: impactPos.y };
         prevSnake = cloneSnake(snake);
@@ -1398,7 +1408,6 @@
       accumulator = 0;
       inputQueue = [];
 
-      // При ударе о стену разворачиваем направление в сторону поля, чтобы после 1-секундной остановки змейка пошла внутрь арены
       if (reason === "wall") {
         if (snake[0].x === 0 && dir.x < 0) dir = { x: 0, y: -1 };
         else if (snake[0].x === COLS - 1 && dir.x > 0) dir = { x: 0, y: 1 };
@@ -1436,7 +1445,6 @@
           return;
         }
 
-        // Если включён режим «Сквозь стены» или активна неуязвимость — держимся у границы без прыжка на середину
         if (invulnTimer > 0 && wallsMode) {
           rawX = clampedX;
           rawY = clampedY;
@@ -1529,7 +1537,6 @@
         ctx.restore();
       }
 
-      // Обычная монета
       const pulse = 1 + Math.sin(now * 0.006) * 0.07;
       const cx = coin.x * CELL + CELL / 2;
       const cy = coin.y * CELL + CELL / 2;
@@ -1546,7 +1553,6 @@
       ctx.fill();
       ctx.restore();
 
-      // Королевская монета
       if (royalCoin) {
         const remainRatio = Math.max(0, (royalCoin.expiresAt - now) / 8500);
         const rx = royalCoin.x * CELL + CELL / 2;
@@ -1575,12 +1581,10 @@
         ctx.restore();
       }
 
-      // Мигающая неуязвимость на 3 секунды после остановки
       if (invulnTimer > 0 && Math.floor(now / 95) % 2 === 0) {
         return;
       }
 
-      // При остановке на 1 секунду змейка стоит неподвижно точно на текущих координатах (alpha = 1)
       const effectiveAlpha = hitStopTimer > 0 ? 1 : alpha;
       const renderPoints = snake.map((curr, idx) => {
         const prev = prevSnake[idx] || curr;
@@ -1710,6 +1714,7 @@
 
     modeToggleBtn.addEventListener("click", e => {
       e.preventDefault();
+      if (isRunning) return;
       toggleWallsMode();
     });
 
