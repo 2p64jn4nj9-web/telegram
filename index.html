@@ -40,7 +40,7 @@
     body {
       display: flex;
       justify-content: center;
-      padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
     }
 
     .hub {
@@ -171,7 +171,7 @@
     }
 
     .play-pill {
-      padding: 8px 13px;
+      padding: 8px 14px;
       border-radius: 11px;
       font-size: 12px;
       font-weight: 900;
@@ -187,20 +187,6 @@
     .snake .play-pill {
       background: var(--green);
       color: #04130d;
-    }
-
-    .note-box {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 13px;
-      padding: 11px 13px;
-      font-size: 11.5px;
-      color: var(--text-muted);
-      line-height: 1.45;
-    }
-
-    .note-box b {
-      color: var(--gold);
     }
   </style>
 </head>
@@ -234,15 +220,11 @@
           <div class="game-icon">🐍</div>
           <div>
             <div class="game-name">Змейка</div>
-            <div class="game-desc">Классический аркадный забег с бонусами и пополнением общего Сейфа.</div>
+            <div class="game-desc">Плавный ход, режим сквозь стены x2 и пополнение общего Сейфа.</div>
           </div>
         </div>
-        <div class="play-pill">ЗАПУСТИТЬ</div>
+        <div class="play-pill">ИГРАТЬ</div>
       </div>
-    </div>
-
-    <div class="note-box">
-      Кнопка меню <b>START</b> остаётся привязанной к <b>https://2p64jn4nj9-web.github.io/telegram/</b>, а из этого меню открываются обе игры.
     </div>
   </div>
 
@@ -253,37 +235,21 @@
       tg.expand();
       if (tg.setHeaderColor) tg.setHeaderColor("#0b0f19");
       if (tg.setBackgroundColor) tg.setBackgroundColor("#0b0f19");
+      if (tg.BackButton) tg.BackButton.hide();
     }
 
     const vault = Number(localStorage.getItem("cv_vault") || 0);
     document.getElementById("hubVault").textContent = `${vault} COIN`;
 
-    // Ссылка на игру Пылесос в репозитории VACUUM
-    const VACUUM_URL = "https://2p64jn4nj9-web.github.io/VACUUM/";
+    const VACUUM_URL = "https://2p64jn4nj9-web.github.io/VACUUM/?v=2";
+    const SNAKE_URL = "./snake/?v=2";
 
     document.getElementById("openVacuum").addEventListener("click", () => {
-      if (tg && typeof tg.openLink === "function") {
-        // Для запуска внутри Telegram WebView переходим по URL
-        window.location.href = VACUUM_URL;
-      } else {
-        window.location.href = VACUUM_URL;
-      }
+      window.location.href = VACUUM_URL;
     });
 
     document.getElementById("openSnake").addEventListener("click", () => {
-      // Если ваша Змейка лежит в подпапке репозитория telegram (например, /telegram/snake/), укажите этот путь ниже
-      const snakeUrl = "./snake/";
-      fetch(snakeUrl, { method: "HEAD" })
-        .then(res => {
-          if (res.ok) {
-            window.location.href = snakeUrl;
-          } else {
-            alert("Укажите путь к вашей Змейке в переменной snakeUrl (например, ./snake/index.html).");
-          }
-        })
-        .catch(() => {
-          window.location.href = snakeUrl;
-        });
+      window.location.href = SNAKE_URL;
     });
   </script>
 </body>
