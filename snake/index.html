@@ -3,23 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Змейка — CoinGame Mini App</title>
+  <title>Змейка — CoinGame</title>
+  <!-- Подключение Telegram WebApp SDK для интеграции с мини-приложением -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    /* Основные цветовые токены в едином стиле CoinGame */
     :root {
       --bg-main: #0b0f19;
       --bg-card: #131a2a;
       --bg-card-inner: #0e1422;
       --bg-btn: #182236;
-      --bg-btn-active: #23324f;
+      --bg-btn-active: #253656;
       --border-subtle: rgba(255, 255, 255, 0.08);
-      --border-gold: rgba(245, 184, 46, 0.35);
-      --border-green: rgba(16, 185, 129, 0.35);
+      --border-gold: rgba(245, 184, 46, 0.38);
+      --border-green: rgba(16, 185, 129, 0.38);
+      --border-cyan: rgba(56, 189, 248, 0.38);
+      --border-purple: rgba(168, 85, 247, 0.55);
       --text-main: #f3f6fc;
       --text-muted: #8b9bb4;
       --gold: #f5b82e;
       --green: #10b981;
       --cyan: #38bdf8;
+      --purple: #a855f7;
       --red: #f43f5e;
     }
 
@@ -46,6 +51,7 @@
       padding: calc(8px + env(safe-area-inset-top, 0px)) 12px calc(14px + env(safe-area-inset-bottom, 0px));
     }
 
+    /* Главный адаптивный контейнер */
     .app {
       width: 100%;
       max-width: 440px;
@@ -54,11 +60,12 @@
       gap: 8px;
     }
 
+    /* Верхняя панель навигации и переключателя режима стен */
     .top-bar {
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 12px;
-      padding: 6px 9px;
+      padding: 6px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -67,38 +74,45 @@
 
     .btn-hub {
       background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      border: 1px solid var(--border-cyan);
       color: #bae6fd;
-      border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 11px;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11.5px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+      transition: transform 0.08s ease;
     }
 
     .btn-hub:active {
       transform: scale(0.96);
     }
 
-    .mode-toggle {
+    .wall-btn {
       background: var(--bg-btn);
       border: 1px solid var(--border-subtle);
       color: var(--text-main);
-      border-radius: 8px;
-      padding: 5px 9px;
-      font-size: 11px;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11.5px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .wall-btn.walls-on {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: rgba(249, 115, 22, 0.7);
+      color: #fed7aa;
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.25);
     }
 
-    .mode-toggle.active {
-      border-color: var(--border-green);
-      background: rgba(16, 185, 129, 0.18);
-      color: #a7f3d0;
+    .wall-btn:active {
+      transform: scale(0.96);
     }
 
+    /* Карточки статистики: Сейф, За забег, Жизни */
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -119,7 +133,7 @@
     .stat-label {
       font-size: 10.5px;
       color: var(--text-muted);
-      margin-bottom: 3px;
+      margin-bottom: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -143,6 +157,7 @@
       text-overflow: ellipsis;
     }
 
+    /* Игровая арена с Canvas */
     .arena {
       position: relative;
       width: 100%;
@@ -151,32 +166,78 @@
       border-radius: 16px;
       overflow: hidden;
       touch-action: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .arena.wall-pass {
-      border-color: rgba(16, 185, 129, 0.45);
-      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.18);
+    .arena.walls-on {
+      border-color: rgba(249, 115, 22, 0.75);
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.3), inset 0 0 10px rgba(249, 115, 22, 0.18);
     }
 
-    canvas#snakeCanvas {
+    .arena.stun-mode {
+      border-color: rgba(244, 63, 94, 0.75);
+      box-shadow: 0 0 16px rgba(244, 63, 94, 0.25);
+    }
+
+    /* Индикатор статуса (удар 1с / мигающая неуязвимость / редкая монета) */
+    .status-chip {
+      position: absolute;
+      top: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      background: rgba(11, 15, 25, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      border-radius: 10px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .status-chip.visible {
+      opacity: 1;
+    }
+
+    .status-chip.danger {
+      border-color: rgba(244, 63, 94, 0.65);
+      color: #fecdd3;
+    }
+
+    .status-chip.shield {
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #bae6fd;
+    }
+
+    .status-chip.rare {
+      border-color: var(--border-purple);
+      color: #e9d5ff;
+    }
+
+    canvas#gameCanvas {
       display: block;
       width: 100%;
       aspect-ratio: 1 / 1;
-      max-height: 360px;
+      max-height: 350px;
     }
 
+    /* Экран старта / паузы / конца игры */
     .overlay {
       position: absolute;
       inset: 0;
-      z-index: 4;
-      background: rgba(11, 15, 25, 0.88);
+      z-index: 6;
+      background: rgba(11, 15, 25, 0.89);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
       padding: 16px;
-      gap: 10px;
+      gap: 8px;
     }
 
     .overlay.hidden { display: none; }
@@ -190,19 +251,19 @@
       font-size: 12.5px;
       color: #c2cde0;
       line-height: 1.45;
-      max-width: 300px;
+      max-width: 310px;
     }
 
     .overlay-actions {
       width: 100%;
-      max-width: 260px;
+      max-width: 265px;
       display: flex;
       flex-direction: column;
       gap: 7px;
       margin-top: 4px;
     }
 
-    .btn-primary {
+    .btn-start {
       width: 100%;
       padding: 11px 14px;
       border: none;
@@ -212,6 +273,10 @@
       font-size: 13.5px;
       font-weight: 900;
       cursor: pointer;
+    }
+
+    .btn-start:active {
+      transform: scale(0.98);
     }
 
     .btn-buy {
@@ -228,6 +293,7 @@
 
     .btn-buy.hidden { display: none; }
 
+    /* Ряд кнопок Пауза и Вывод */
     .actions-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -251,36 +317,44 @@
       background: rgba(245, 184, 46, 0.14);
     }
 
-    .dpad {
+    /* Крупная экранная крестовина (58px) */
+    .pad-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
-      max-width: 240px;
-      margin: 2px auto 0;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
       width: 100%;
+      max-width: 300px;
+      margin: 2px auto 0;
     }
 
-    .dpad-btn {
-      height: 46px;
-      border-radius: 12px;
+    .pad-btn {
+      height: 58px;
+      border-radius: 14px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-btn);
       color: var(--text-main);
-      font-size: 17px;
+      font-size: 20px;
       font-weight: 900;
       cursor: pointer;
       touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s ease, background 0.08s ease, border-color 0.08s ease;
     }
 
-    .dpad-btn:active {
+    .pad-btn:active,
+    .pad-btn.pressed {
       background: var(--bg-btn-active);
+      border-color: var(--border-cyan);
       transform: scale(0.96);
     }
 
-    .dpad-empty {
+    .pad-spacer {
       visibility: hidden;
     }
 
+    /* Всплывающее уведомление */
     .toast {
       position: fixed;
       bottom: calc(14px + env(safe-area-inset-bottom, 0px));
@@ -309,11 +383,13 @@
 </head>
 <body>
   <div class="app">
+    <!-- Верхняя панель: возврат в Хаб и переключатель стен -->
     <div class="top-bar">
       <button class="btn-hub" id="hubBtn" type="button">← В хаб</button>
-      <button class="mode-toggle" id="wallModeBtn" type="button">🧱 Стены: ОПАСНО (x1)</button>
+      <button class="wall-btn walls-on" id="wallBtn" type="button">🧱 Стены: ВКЛ (x2)</button>
     </div>
 
+    <!-- Статистика: Сейф, За забег, Жизни -->
     <div class="stats-grid">
       <div class="stat-card gold">
         <div class="stat-label">🔐 Сейф</div>
@@ -324,7 +400,7 @@
       <div class="stat-card green">
         <div class="stat-label">🪙 За забег</div>
         <div class="stat-val green" id="runCoinsVal">0</div>
-        <div class="stat-sub" id="multLabel">Множитель x1</div>
+        <div class="stat-sub" id="modeSub">Множитель x1</div>
       </div>
 
       <div class="stat-card">
@@ -334,58 +410,90 @@
       </div>
     </div>
 
+    <!-- Игровое поле 18x18 -->
     <div class="arena" id="arena">
-      <canvas id="snakeCanvas" width="360" height="360"></canvas>
+      <div class="status-chip" id="statusChip"></div>
+      <canvas id="gameCanvas" width="360" height="360"></canvas>
+
       <div class="overlay" id="overlay">
         <div class="overlay-title" id="overlayTitle">🐍 ЗМЕЙКА</div>
         <div class="overlay-desc" id="overlayDesc">
-          Плавный ход и монеты сразу в общий <b>Сейф</b>. В режиме <b>Сквозь стены</b> награда удваивается (<b>x2</b>).
+          Плавный ход и монеты в общий <b>Сейф</b>. Когда включена <b>кирпичная стена</b> по краям — награда удваивается (<b>x2</b>), а в режиме <b>без стен</b> идёт <b>x1</b>.
         </div>
         <div class="overlay-actions">
           <button class="btn-buy hidden" id="buyLifeBtn" type="button">❤️ Купить жизнь за 25 COIN</button>
-          <button class="btn-primary" id="startBtn" type="button">▶ ИГРАТЬ</button>
+          <button class="btn-start" id="startBtn" type="button">▶ ИГРАТЬ</button>
         </div>
       </div>
     </div>
 
+    <!-- Кнопки Пауза и Вывод -->
     <div class="actions-row">
       <button class="btn-sec" id="pauseBtn" type="button">⏸ Пауза</button>
       <button class="btn-sec" id="withdrawBtn" type="button">💰 Вывести (100+)</button>
     </div>
 
-    <div class="dpad">
-      <div class="dpad-empty"></div>
-      <button class="dpad-btn" id="upBtn" type="button">▲</button>
-      <div class="dpad-empty"></div>
-      <button class="dpad-btn" id="leftBtn" type="button">◀</button>
-      <button class="dpad-btn" id="downBtn" type="button">▼</button>
-      <button class="dpad-btn" id="rightBtn" type="button">▶</button>
+    <!-- Крупная крестовина управления (58px) -->
+    <div class="pad-grid">
+      <div class="pad-spacer"></div>
+      <button class="pad-btn" id="btnUp" type="button" aria-label="Вверх">▲</button>
+      <div class="pad-spacer"></div>
+      <button class="pad-btn" id="btnLeft" type="button" aria-label="Влево">◀</button>
+      <button class="pad-btn" id="btnDown" type="button" aria-label="Вниз">▼</button>
+      <button class="pad-btn" id="btnRight" type="button" aria-label="Вправо">▶</button>
     </div>
   </div>
 
+  <!-- Всплывающее уведомление внизу -->
   <div class="toast" id="toast"></div>
 
   <script>
-    const HUB_URL = "https://2p64jn4nj9-web.github.io/telegram/?v=2";
+    // Константы игры, таймингов и навигации
+    const HUB_URL = "https://2p64jn4nj9-web.github.io/telegram/?v=7";
     const WITHDRAW_MIN = 100;
     const LIFE_COST = 25;
     const GRID = 18;
     const TILE = 20;
 
+    // Тайминги скорости и столкновений
+    const BASE_STEP_MS = 260;       // Спокойная начальная скорость (260 мс на клетку)
+    const MIN_STEP_MS = 135;        // Максимальный разгон (не быстрее 135 мс)
+    const STUN_DURATION_MS = 1000;  // 1 секунда замирания при ударе
+    const BLINK_DURATION_MS = 3000; // 3 секунды мигающей неуязвимости без сбора монет
+    const RARE_COIN_CHANCE = 0.11;  // ~11% шанс появления редкой фиолетовой монеты +5
+
+    // Инициализация Telegram WebApp SDK
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
-      tg.ready();
-      tg.expand();
-      if (tg.setHeaderColor) tg.setHeaderColor("#0b0f19");
-      if (tg.setBackgroundColor) tg.setBackgroundColor("#0b0f19");
-      if (tg.BackButton) {
-        tg.BackButton.show();
-        tg.BackButton.onClick(() => { window.location.href = HUB_URL; });
+      try {
+        tg.ready();
+        tg.expand();
+        if (tg.setHeaderColor) tg.setHeaderColor("#0b0f19");
+        if (tg.setBackgroundColor) tg.setBackgroundColor("#0b0f19");
+        if (tg.BackButton) {
+          tg.BackButton.show();
+          tg.BackButton.onClick(() => { window.location.href = HUB_URL; });
+        }
+      } catch (err) {
+        console.warn("Telegram WebApp init skipped:", err);
       }
     }
 
+    function haptic(type = "light") {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (type === "success" || type === "error" || type === "warning") {
+          tg.HapticFeedback.notificationOccurred(type);
+        } else {
+          tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (_) {}
+    }
+
+    // Элементы интерфейса
     const arenaEl = document.getElementById("arena");
-    const canvas = document.getElementById("snakeCanvas");
+    const statusChipEl = document.getElementById("statusChip");
+    const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
     const overlay = document.getElementById("overlay");
     const overlayTitle = document.getElementById("overlayTitle");
@@ -394,66 +502,117 @@
     const buyLifeBtn = document.getElementById("buyLifeBtn");
     const pauseBtn = document.getElementById("pauseBtn");
     const withdrawBtn = document.getElementById("withdrawBtn");
-    const wallModeBtn = document.getElementById("wallModeBtn");
+    const wallBtn = document.getElementById("wallBtn");
     const hubBtn = document.getElementById("hubBtn");
     const toastEl = document.getElementById("toast");
 
     const vaultValEl = document.getElementById("vaultVal");
     const runCoinsValEl = document.getElementById("runCoinsVal");
-    const multLabelEl = document.getElementById("multLabel");
+    const modeSubEl = document.getElementById("modeSub");
     const livesValEl = document.getElementById("livesVal");
     const bestValEl = document.getElementById("bestVal");
 
-    let vault = Number(localStorage.getItem("cv_vault") || 0);
-    let bestScore = Number(localStorage.getItem("snake_best") || 0);
-    let wallPass = false;
+    // Безопасная работа с localStorage
+    function readNumber(key, fallback = 0) {
+      try {
+        return Number(localStorage.getItem(key) || fallback);
+      } catch (_) {
+        return fallback;
+      }
+    }
 
-    let snake = [];
-    let prevSnake = [];
+    function writeNumber(key, value) {
+      try {
+        localStorage.setItem(key, String(value));
+      } catch (_) {}
+    }
+
+    // Состояние сессии и сохранения
+    let vault = readNumber("cv_vault", 0);
+    let bestScore = readNumber("snake_best", 0);
+    let wallsEnabled = true; // true = опасные кирпичные стены (x2), false = сквозь стены (x1)
+
+    let segments = [];
+    let prevSegments = [];
+    // Массив проглоченных монет, движущихся от головы (index 0) к хвосту: { index, isRare }
+    let digestQueue = [];
+
     let dir = { x: 1, y: 0 };
-    let nextDir = { x: 1, y: 0 };
-    let coin = { x: 12, y: 9 };
+    let dirQueue = [];
+    let coin = { x: 12, y: 9, isRare: false };
+
     let runCoins = 0;
     let streak = 0;
     let lives = 3;
+
     let isRunning = false;
     let isPaused = false;
     let canRevive = false;
-    let lastStepTime = 0;
-    let lastFrameTime = 0;
-    let stepProgress = 1;
+
+    // Таймеры заморозки при ударе и мигающей неуязвимости
+    let stunTimerMs = 0;
+    let invulnTimerMs = 0;
+    let rareBannerTimerMs = 0;
+
+    let lastFrameAt = 0;
+    let stepAccumMs = 0;
+    let moveAlpha = 1;
     let rafId = null;
     let toastTimer = null;
 
-    function showToast(text) {
-      toastEl.textContent = text;
+    function showToast(msg) {
+      toastEl.textContent = msg;
       toastEl.classList.add("show");
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2300);
     }
 
     function saveVault() {
-      localStorage.setItem("cv_vault", String(vault));
+      writeNumber("cv_vault", vault);
     }
 
-    function getMultiplier() {
-      return wallPass ? 2 : 1;
+    // Расчёт длительности шага: плавно ускоряется от 260 мс до 135 мс
+    function getStepMs() {
+      return Math.max(MIN_STEP_MS, BASE_STEP_MS - Math.floor(runCoins / 6) * 5);
     }
 
-    function getStepDurationMs() {
-      return Math.max(95, 165 - Math.floor(runCoins / 10) * 6);
+    // Обновление верхнего индикатора статуса на арене
+    function updateStatusChip() {
+      if (!isRunning || isPaused) {
+        statusChipEl.classList.remove("visible", "danger", "shield", "rare");
+        arenaEl.classList.remove("stun-mode");
+        return;
+      }
+
+      if (stunTimerMs > 0) {
+        arenaEl.classList.add("stun-mode");
+        statusChipEl.className = "status-chip visible danger";
+        statusChipEl.textContent = `💥 Удар! Замирание ${(stunTimerMs / 1000).toFixed(1)}с`;
+      } else if (invulnTimerMs > 0) {
+        arenaEl.classList.remove("stun-mode");
+        statusChipEl.className = "status-chip visible shield";
+        statusChipEl.textContent = `🛡️ Неуязвимость ${(invulnTimerMs / 1000).toFixed(1)}с — без сбора монет`;
+      } else if (rareBannerTimerMs > 0 && coin.isRare) {
+        arenaEl.classList.remove("stun-mode");
+        statusChipEl.className = "status-chip visible rare";
+        statusChipEl.textContent = `🔮 Редкая монета +${wallsEnabled ? 10 : 5} на поле!`;
+      } else {
+        arenaEl.classList.remove("stun-mode");
+        statusChipEl.classList.remove("visible", "danger", "shield", "rare");
+      }
     }
 
+    // Обновление карточек HUD
     function updateHUD() {
       vaultValEl.textContent = vault;
       runCoinsValEl.textContent = runCoins;
       livesValEl.textContent = lives;
       bestValEl.textContent = bestScore;
-      multLabelEl.textContent = `Множитель x${getMultiplier()} • Серия ${streak}`;
+      modeSubEl.textContent = wallsEnabled ? `Множитель x2 • Серия ${streak}` : `Множитель x1 • Серия ${streak}`;
 
-      arenaEl.classList.toggle("wall-pass", wallPass);
-      wallModeBtn.textContent = wallPass ? "🌀 Сквозь стены (x2)" : "🧱 Стены: ОПАСНО (x1)";
-      wallModeBtn.classList.toggle("active", wallPass);
+      arenaEl.classList.toggle("walls-on", wallsEnabled);
+      wallBtn.classList.toggle("walls-on", wallsEnabled);
+      wallBtn.textContent = wallsEnabled ? "🧱 Стены: ВКЛ (x2)" : "🌀 Без стен (x1)";
 
       if (vault >= WITHDRAW_MIN) {
         withdrawBtn.classList.add("ready");
@@ -471,82 +630,143 @@
       }
     }
 
-    function placeCoin() {
-      let pos;
+    // Спавн обычной (+1) или редкой фиолетовой (+5) монеты на свободной клетке
+    function spawnCoin() {
+      let nextPos;
       do {
-        pos = {
+        nextPos = {
           x: Math.floor(Math.random() * GRID),
           y: Math.floor(Math.random() * GRID)
         };
-      } while (snake.some(seg => seg.x === pos.x && seg.y === pos.y));
-      coin = pos;
+      } while (segments.some(s => s.x === nextPos.x && s.y === nextPos.y));
+
+      const isRare = Math.random() < RARE_COIN_CHANCE;
+      coin = { x: nextPos.x, y: nextPos.y, isRare };
+      if (isRare && isRunning) {
+        rareBannerTimerMs = 2600;
+        haptic("warning");
+      }
     }
 
-    function resetSnakePosition() {
+    // Сброс змейки в центр при старте нового забега
+    function initSnakeInCenter() {
       const mid = Math.floor(GRID / 2);
-      snake = [
+      segments = [
         { x: mid, y: mid },
         { x: mid - 1, y: mid },
         { x: mid - 2, y: mid }
       ];
-      prevSnake = snake.map(s => ({ ...s }));
+      prevSegments = segments.map(s => ({ ...s }));
+      digestQueue = [];
       dir = { x: 1, y: 0 };
-      nextDir = { x: 1, y: 0 };
-      stepProgress = 1;
-      placeCoin();
+      dirQueue = [];
+      stepAccumMs = 0;
+      moveAlpha = 1;
+      spawnCoin();
     }
 
-    function startNewRun() {
+    // Поиск безопасного свободного направления после удара о стену или тело,
+    // чтобы змейка не застряла на месте после 1-секундной заморозки
+    function pickSafeDirectionAfterHit() {
+      const head = segments[0];
+      const candidates = [
+        dir,
+        { x: -dir.y, y: dir.x },
+        { x: dir.y, y: -dir.x },
+        { x: -dir.x, y: -dir.y }
+      ];
+
+      for (const cand of candidates) {
+        const tx = head.x + cand.x;
+        const ty = head.y + cand.y;
+        const insideWall = !wallsEnabled || (tx >= 0 && tx < GRID && ty >= 0 && ty < GRID);
+        if (!insideWall) continue;
+
+        const wx = (tx + GRID) % GRID;
+        const wy = (ty + GRID) % GRID;
+        // Проверяем, что следующий шаг не упирается сразу в шею (segments[1])
+        const hitsNeck = segments.length > 1 && segments[1].x === wx && segments[1].y === wy;
+        if (!hitsNeck) {
+          dir = { ...cand };
+          dirQueue = [];
+          return;
+        }
+      }
+    }
+
+    // Старт новой игры
+    function startRun() {
       runCoins = 0;
       streak = 0;
       lives = 3;
       canRevive = false;
       isPaused = false;
       isRunning = true;
+      stunTimerMs = 0;
+      invulnTimerMs = 0;
+      rareBannerTimerMs = 0;
       pauseBtn.textContent = "⏸ Пауза";
-      resetSnakePosition();
+      initSnakeInCenter();
       overlay.classList.add("hidden");
       updateHUD();
-      const now = performance.now();
-      lastStepTime = now;
-      lastFrameTime = now;
+      updateStatusChip();
+      haptic("medium");
+      lastFrameAt = performance.now();
       cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(loop);
+      rafId = requestAnimationFrame(renderLoop);
     }
 
-    function reviveRun() {
-      if (vault < LIFE_COST || !canRevive) return;
+    // Покупка дополнительной жизни после окончания забега
+    function reviveGame() {
+      if (!canRevive || vault < LIFE_COST) return;
       vault -= LIFE_COST;
       saveVault();
       lives = 1;
       canRevive = false;
       isPaused = false;
       isRunning = true;
+      stunTimerMs = 0;
+      invulnTimerMs = BLINK_DURATION_MS;
       pauseBtn.textContent = "⏸ Пауза";
-      resetSnakePosition();
+      initSnakeInCenter();
       overlay.classList.add("hidden");
       updateHUD();
-      showToast(`❤️ Жизнь восстановлена (-${LIFE_COST} COIN)`);
-      const now = performance.now();
-      lastStepTime = now;
-      lastFrameTime = now;
+      updateStatusChip();
+      haptic("success");
+      showToast(`❤️ Жизнь куплена (-${LIFE_COST} COIN)! 3с защиты.`);
+      lastFrameAt = performance.now();
       cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(loop);
+      rafId = requestAnimationFrame(renderLoop);
     }
 
-    function loseLife() {
+    // Обработка столкновения:
+    // Если жизни > 0: змейка замирает на 1.0 секунду на месте, затем 3.0 секунды мигает неуязвимость
+    function triggerCollision() {
       lives -= 1;
+      streak = 0;
       updateHUD();
+      haptic("error");
+
       if (lives > 0) {
-        showToast(`💥 Столкновение! Осталось жизней: ${lives}`);
-        resetSnakePosition();
+        stunTimerMs = STUN_DURATION_MS;
+        invulnTimerMs = BLINK_DURATION_MS;
+        stepAccumMs = 0;
+        moveAlpha = 1;
+        prevSegments = segments.map(s => ({ ...s }));
+        pickSafeDirectionAfterHit();
+        updateStatusChip();
+        showToast(`💥 Удар! Замирание 1с, затем мигание (без сбора монет). Жизней: ${lives}`);
         return;
       }
 
+      // Жизни закончились — завершение забега
       isRunning = false;
+      stunTimerMs = 0;
+      invulnTimerMs = 0;
       canRevive = vault >= LIFE_COST;
       cancelAnimationFrame(rafId);
       updateHUD();
+      updateStatusChip();
       overlayTitle.textContent = "ЗАЕЗД ОКОНЧЕН";
       overlayDesc.innerHTML =
         `Собрано за забег: <b>${runCoins} COIN</b>.<br/>` +
@@ -556,56 +776,230 @@
       overlay.classList.remove("hidden");
     }
 
-    function stepGame() {
-      prevSnake = snake.map(s => ({ ...s }));
-      dir = { ...nextDir };
-      const head = snake[0];
+    // Логический шаг по сетке 18x18
+    function stepGrid() {
+      prevSegments = segments.map(s => ({ ...s }));
+
+      if (dirQueue.length > 0) {
+        dir = dirQueue.shift();
+      }
+
+      const head = segments[0];
       let nx = head.x + dir.x;
       let ny = head.y + dir.y;
+      const isInvuln = invulnTimerMs > 0;
 
-      if (wallPass) {
+      // Проверка выхода за границы поля
+      if (!wallsEnabled) {
         nx = (nx + GRID) % GRID;
         ny = (ny + GRID) % GRID;
       } else if (nx < 0 || nx >= GRID || ny < 0 || ny >= GRID) {
-        loseLife();
+        if (isInvuln) {
+          // Во время мигающей неуязвимости змейка безопасно поворачивает вдоль стены
+          pickSafeDirectionAfterHit();
+          nx = Math.max(0, Math.min(GRID - 1, head.x + dir.x));
+          ny = Math.max(0, Math.min(GRID - 1, head.y + dir.y));
+        } else {
+          triggerCollision();
+          return;
+        }
+      }
+
+      // Проверка столкновения с собственным телом (игнорируется во время мигающей неуязвимости)
+      const hitsBody = segments.some((s, i) => i > 0 && s.x === nx && s.y === ny);
+      if (hitsBody && !isInvuln) {
+        triggerCollision();
         return;
       }
 
-      if (snake.some(seg => seg.x === nx && seg.y === ny)) {
-        loseLife();
-        return;
+      // Продвигаем волну проглоченных монет по телу змейки на 1 сегмент к хвосту
+      let growNow = false;
+      for (let i = digestQueue.length - 1; i >= 0; i--) {
+        digestQueue[i].index += 1;
+        // Когда монета дошла до конца хвоста — удаляем её из очереди и разрешаем хвосту удлиниться
+        if (digestQueue[i].index >= segments.length) {
+          digestQueue.splice(i, 1);
+          growNow = true;
+        }
       }
 
-      snake.unshift({ x: nx, y: ny });
+      // Добавляем новую голову
+      segments.unshift({ x: nx, y: ny });
 
-      if (nx === coin.x && ny === coin.y) {
+      // Сбор монеты возможен ТОЛЬКО когда змейка НЕ мигает неуязвимостью
+      if (!isInvuln && nx === coin.x && ny === coin.y) {
+        const wasRare = coin.isRare;
         streak += 1;
-        const gained = getMultiplier() + (streak % 5 === 0 ? 1 : 0);
+        const baseValue = wasRare ? 5 : 1;
+        const mult = wallsEnabled ? 2 : 1;
+        const streakBonus = streak % 5 === 0 ? 1 : 0;
+        const gained = baseValue * mult + streakBonus;
+
         runCoins += gained;
         vault += gained;
         saveVault();
+
         if (runCoins > bestScore) {
           bestScore = runCoins;
-          localStorage.setItem("snake_best", String(bestScore));
+          writeNumber("snake_best", bestScore);
         }
-        placeCoin();
+
+        // Помещаем проглоченную монету в голову (сегмент 0) — она пройдёт по телу до хвоста
+        digestQueue.push({ index: 0, isRare: wasRare });
+
+        if (wasRare) {
+          haptic("success");
+          showToast(`🔮 Редкая монета! +${gained} COIN в Сейф!`);
+        } else {
+          haptic("light");
+        }
+
+        spawnCoin();
         updateHUD();
-      } else {
-        snake.pop();
       }
 
-      if (prevSnake.length < snake.length) {
-        prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
-      } else if (prevSnake.length > snake.length) {
-        prevSnake = prevSnake.slice(0, snake.length);
+      // Если ни одна проглоченная монета ещё не дошла до хвоста — убираем последний сегмент (рост отложен до хвоста)
+      if (!growNow) {
+        segments.pop();
       }
-      stepProgress = 0;
+
+      // Синхронизация массива prevSegments для плавной интерполяции
+      while (prevSegments.length < segments.length) {
+        prevSegments.push({ ...prevSegments[prevSegments.length - 1] });
+      }
+      if (prevSegments.length > segments.length) {
+        prevSegments = prevSegments.slice(0, segments.length);
+      }
+
+      moveAlpha = 0;
     }
 
-    function drawBoard(now) {
+    // Отрисовка головы змейки с выразительными глазами, смотрящими в сторону движения
+    function drawSnakeHead(px, py, size, currentDir, isFlashingPulse) {
+      const cx = px + size / 2;
+      const cy = py + size / 2;
+
+      // Основа головы
+      ctx.fillStyle = isFlashingPulse ? "#7dd3fc" : "#34d399";
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(px - 0.5, py - 0.5, size + 1, size + 1, 8);
+      } else {
+        ctx.rect(px - 0.5, py - 0.5, size + 1, size + 1);
+      }
+      ctx.fill();
+
+      // Лёгкий блик на макушке
+      ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+      ctx.beginPath();
+      ctx.ellipse(cx, py + 4, size * 0.26, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Позиции двух глаз в зависимости от направления движения
+      let eye1 = { x: cx - 3.5, y: cy - 3.5 };
+      let eye2 = { x: cx + 3.5, y: cy - 3.5 };
+
+      if (currentDir.x === 1) {
+        eye1 = { x: cx + 2.8, y: cy - 4.0 };
+        eye2 = { x: cx + 2.8, y: cy + 4.0 };
+      } else if (currentDir.x === -1) {
+        eye1 = { x: cx - 2.8, y: cy - 4.0 };
+        eye2 = { x: cx - 2.8, y: cy + 4.0 };
+      } else if (currentDir.y === 1) {
+        eye1 = { x: cx - 4.0, y: cy + 2.8 };
+        eye2 = { x: cx + 4.0, y: cy + 2.8 };
+      } else if (currentDir.y === -1) {
+        eye1 = { x: cx - 4.0, y: cy - 2.8 };
+        eye2 = { x: cx + 4.0, y: cy - 2.8 };
+      }
+
+      const pupilShiftX = currentDir.x * 1.1;
+      const pupilShiftY = currentDir.y * 1.1;
+
+      [eye1, eye2].forEach(eye => {
+        // Белок глаза
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(eye.x, eye.y, 3.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Тёмный зрачок, направленный вперёд
+        ctx.fillStyle = "#0b0f19";
+        ctx.beginPath();
+        ctx.arc(eye.x + pupilShiftX, eye.y + pupilShiftY, 1.65, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    // Отрисовка светящейся кирпичной стены по всему периметру поля (когда wallsEnabled === true)
+    function drawBrickWallPerimeter(now) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const thickness = 7;
+      const brickLen = 18;
+      const pulse = 0.78 + Math.sin(now * 0.006) * 0.22;
+
+      ctx.save();
+      ctx.shadowColor = `rgba(249, 115, 22, ${0.85 * pulse})`;
+      ctx.shadowBlur = 12;
+
+      // Подложка раствора по периметру
+      ctx.fillStyle = "#451a03";
+      ctx.fillRect(0, 0, w, thickness);
+      ctx.fillRect(0, h - thickness, w, thickness);
+      ctx.fillRect(0, thickness, thickness, h - thickness * 2);
+      ctx.fillRect(w - thickness, thickness, thickness, h - thickness * 2);
+
+      // Верхняя и нижняя кирпичные кладки (со сдвигом швов)
+      for (let x = 0; x < w; x += brickLen) {
+        const bw = Math.min(brickLen - 1.5, w - x - 1);
+        if (bw <= 0) continue;
+
+        ctx.fillStyle = "#ea580c";
+        ctx.fillRect(x + 0.75, 1, bw, thickness - 2);
+        ctx.fillStyle = "rgba(254, 215, 170, 0.45)";
+        ctx.fillRect(x + 0.75, 1, bw, 1.3);
+
+        const bottomX = (x + brickLen / 2) % w;
+        const bottomBw = Math.min(brickLen - 1.5, w - bottomX - 1);
+        if (bottomBw > 0) {
+          ctx.fillStyle = "#ea580c";
+          ctx.fillRect(bottomX + 0.75, h - thickness + 1, bottomBw, thickness - 2);
+          ctx.fillStyle = "rgba(254, 215, 170, 0.45)";
+          ctx.fillRect(bottomX + 0.75, h - thickness + 1, bottomBw, 1.3);
+        }
+      }
+
+      // Левая и правая кирпичные кладки
+      for (let y = thickness; y < h - thickness; y += brickLen) {
+        const bh = Math.min(brickLen - 1.5, h - thickness - y - 1);
+        if (bh <= 0) continue;
+
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(1, y + 0.75, thickness - 2, bh);
+        ctx.fillStyle = "rgba(254, 202, 202, 0.45)";
+        ctx.fillRect(1, y + 0.75, 1.3, bh);
+
+        ctx.fillStyle = "#dc2626";
+        ctx.fillRect(w - thickness + 1, y + 0.75, thickness - 2, bh);
+        ctx.fillStyle = "rgba(254, 202, 202, 0.45)";
+        ctx.fillRect(w - thickness + 1, y + 0.75, 1.3, bh);
+      }
+
+      // Светящийся внутренний контур стены
+      ctx.strokeStyle = `rgba(251, 146, 60, ${0.85 * pulse})`;
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(thickness, thickness, w - thickness * 2, h - thickness * 2);
+
+      ctx.restore();
+    }
+
+    // Отрисовка всего игрового кадра
+    function drawFrame(now) {
       ctx.fillStyle = "#0e1422";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      // Сетка 18x18
       ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
       ctx.lineWidth = 1;
       for (let i = 1; i < GRID; i++) {
@@ -620,80 +1014,234 @@
         ctx.stroke();
       }
 
-      // Пульсирующая монета
-      const pulse = 1 + Math.sin(now * 0.008) * 0.08;
+      // Светящаяся кирпичная стена по периметру (при активном режиме стен x2)
+      if (wallsEnabled) {
+        drawBrickWallPerimeter(now);
+      }
+
+      // Отрисовка монеты: обычная золотая (+1) или редкая с фиолетовым ореолом (+5)
+      const coinCx = coin.x * TILE + TILE / 2;
+      const coinCy = coin.y * TILE + TILE / 2;
+      const pulse = 1 + Math.sin(now * 0.008) * 0.09;
+
+      if (coin.isRare) {
+        // Фиолетовый пульсирующий ореол для редкой монеты +5
+        const haloRadius = TILE * (0.72 + Math.sin(now * 0.01) * 0.12);
+        const haloGrad = ctx.createRadialGradient(coinCx, coinCy, 2, coinCx, coinCy, haloRadius);
+        haloGrad.addColorStop(0, "rgba(192, 132, 252, 0.85)");
+        haloGrad.addColorStop(0.55, "rgba(168, 85, 247, 0.35)");
+        haloGrad.addColorStop(1, "rgba(168, 85, 247, 0)");
+
+        ctx.save();
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath();
+        ctx.arc(coinCx, coinCy, haloRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Внешнее фиолетовое кольцо
+        ctx.strokeStyle = "rgba(216, 180, 254, 0.85)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(coinCx, coinCy, TILE * 0.48 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Сама монета с фиолетово-золотым отливом
+        ctx.fillStyle = "#c084fc";
+        ctx.beginPath();
+        ctx.arc(coinCx, coinCy, TILE * 0.38 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ободок и надпись +5
+        ctx.strokeStyle = "#f3e8ff";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        ctx.fillStyle = "#1e0936";
+        ctx.font = "900 9px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("+5", coinCx, coinCy + 0.5);
+        ctx.restore();
+      } else {
+        // Обычная золотая монета
+        ctx.save();
+        ctx.fillStyle = "#f5b82e";
+        ctx.shadowColor = "rgba(245, 184, 46, 0.5)";
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(coinCx, coinCy, TILE * 0.36 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(coinCx, coinCy, TILE * 0.22 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Эффект тряски при 1-секундной заморозке от удара и мигания при неуязвимости
+      const isStunned = stunTimerMs > 0;
+      const isInvuln = invulnTimerMs > 0 && !isStunned;
+      const shakeX = isStunned ? Math.sin(now * 0.09) * 3.2 : 0;
+      const shakeY = isStunned ? Math.cos(now * 0.11) * 2.2 : 0;
+
       ctx.save();
-      ctx.fillStyle = "#f5b82e";
-      ctx.shadowColor = "rgba(245, 184, 46, 0.5)";
-      ctx.shadowBlur = 8;
-      ctx.beginPath();
-      ctx.arc(coin.x * TILE + TILE / 2, coin.y * TILE + TILE / 2, TILE * 0.36 * pulse, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      ctx.translate(shakeX, shakeY);
 
-      // Плавная интерполяция сегментов змейки
-      const t = Math.min(1, Math.max(0, stepProgress));
-      for (let idx = snake.length - 1; idx >= 0; idx--) {
-        const cur = snake[idx];
-        const prev = prevSnake[idx] || cur;
+      if (isInvuln) {
+        // Частое мигание прозрачностью во время неуязвимости
+        ctx.globalAlpha = Math.floor(now / 95) % 2 === 0 ? 0.35 : 0.95;
+      }
 
-        let ix = cur.x;
-        let iy = cur.y;
-        const wrappedX = Math.abs(cur.x - prev.x) > 1;
-        const wrappedY = Math.abs(cur.y - prev.y) > 1;
+      // Отрисовка змейки от хвоста к голове
+      const t = isStunned ? 1 : Math.min(1, Math.max(0, moveAlpha));
+      for (let i = segments.length - 1; i >= 0; i--) {
+        const cur = segments[i];
+        const prev = prevSegments[i] || cur;
 
-        if (!wrappedX && !wrappedY) {
-          ix = prev.x + (cur.x - prev.x) * t;
-          iy = prev.y + (cur.y - prev.y) * t;
+        let drawX = cur.x;
+        let drawY = cur.y;
+        const wrapped = Math.abs(cur.x - prev.x) > 1 || Math.abs(cur.y - prev.y) > 1;
+        if (!wrapped) {
+          drawX = prev.x + (cur.x - prev.x) * t;
+          drawY = prev.y + (cur.y - prev.y) * t;
         }
 
-        const px = ix * TILE + 2;
-        const py = iy * TILE + 2;
-        const size = TILE - 4;
+        // Проверяем, проходит ли сейчас проглоченная монета через этот сегмент
+        const swallowedCoin = digestQueue.find(d => d.index === i);
+        const bulge = swallowedCoin ? 2.6 : 0;
 
-        ctx.fillStyle = idx === 0 ? "#34d399" : "#10b981";
-        ctx.beginPath();
-        ctx.roundRect(px, py, size, size, idx === 0 ? 7 : 5);
-        ctx.fill();
+        const baseSize = TILE - 4;
+        const segSize = baseSize + bulge;
+        const px = drawX * TILE + 2 - bulge / 2;
+        const py = drawY * TILE + 2 - bulge / 2;
+
+        if (i === 0) {
+          drawSnakeHead(px, py, segSize, dir, isInvuln);
+        } else {
+          // Сегмент тела (подсвечивается, если внутри него сейчас движется монета)
+          if (swallowedCoin) {
+            ctx.fillStyle = swallowedCoin.isRare ? "#a855f7" : "#f5b82e";
+          } else {
+            ctx.fillStyle = isStunned ? "#fb7185" : (isInvuln ? "#38bdf8" : "#10b981");
+          }
+
+          ctx.beginPath();
+          if (typeof ctx.roundRect === "function") {
+            ctx.roundRect(px, py, segSize, segSize, swallowedCoin ? 8 : 5);
+          } else {
+            ctx.rect(px, py, segSize, segSize);
+          }
+          ctx.fill();
+
+          // Светящееся ядро проглоченной монеты внутри сегмента тела
+          if (swallowedCoin) {
+            ctx.fillStyle = swallowedCoin.isRare ? "#f3e8ff" : "#fef08a";
+            ctx.beginPath();
+            ctx.arc(px + segSize / 2, py + segSize / 2, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
       }
+
+      ctx.restore();
     }
 
-    function loop(now) {
+    // Главный цикл анимации и таймеров
+    function renderLoop(now) {
       if (!isRunning || isPaused) return;
-      const stepDuration = getStepDurationMs();
 
-      while (now - lastStepTime >= stepDuration && isRunning && !isPaused) {
-        lastStepTime += stepDuration;
-        stepGame();
+      const dtMs = Math.min(now - lastFrameAt, 100);
+      lastFrameAt = now;
+
+      if (rareBannerTimerMs > 0) {
+        rareBannerTimerMs = Math.max(0, rareBannerTimerMs - dtMs);
+      }
+
+      // Если змейка заморожена на 1.0с после столкновения — стоим на месте и отсчитываем таймер
+      if (stunTimerMs > 0) {
+        stunTimerMs = Math.max(0, stunTimerMs - dtMs);
+        updateStatusChip();
+        drawFrame(now);
+        rafId = requestAnimationFrame(renderLoop);
+        return;
+      }
+
+      // Отсчёт мигающей неуязвимости (3.0с)
+      if (invulnTimerMs > 0) {
+        invulnTimerMs = Math.max(0, invulnTimerMs - dtMs);
+      }
+
+      updateStatusChip();
+
+      const stepMs = getStepMs();
+      stepAccumMs += dtMs;
+
+      while (stepAccumMs >= stepMs && isRunning && !isPaused && stunTimerMs <= 0) {
+        stepAccumMs -= stepMs;
+        stepGrid();
       }
 
       if (isRunning && !isPaused) {
-        stepProgress = Math.min(1, (now - lastStepTime) / stepDuration);
-        drawBoard(now);
-        lastFrameTime = now;
-        rafId = requestAnimationFrame(loop);
+        moveAlpha = stunTimerMs > 0 ? 1 : Math.min(1, stepAccumMs / stepMs);
+        drawFrame(now);
+        rafId = requestAnimationFrame(renderLoop);
       }
     }
 
-    function setDirection(x, y) {
-      if (x === -dir.x && y === -dir.y) return;
-      nextDir = { x, y };
+    // Буфер поворотов для отзывчивого управления (разрешаем менять направление даже во время 1с заморозки)
+    function queueDirection(x, y) {
+      const lastPlanned = dirQueue.length > 0 ? dirQueue[dirQueue.length - 1] : dir;
+      if (x === lastPlanned.x && y === lastPlanned.y) return;
+      if (x === -lastPlanned.x && y === -lastPlanned.y) return;
+      if (dirQueue.length < 2) {
+        dirQueue.push({ x, y });
+        if (stunTimerMs > 0) {
+          dir = { x, y };
+        }
+      }
     }
 
-    hubBtn.addEventListener("click", () => {
-      window.location.href = HUB_URL;
-    });
+    // Привязка крупных кнопок крестовины (58px)
+    function bindPadButton(btn, x, y) {
+      const press = e => {
+        e.preventDefault();
+        btn.classList.add("pressed");
+        queueDirection(x, y);
+      };
+      const release = () => btn.classList.remove("pressed");
+      btn.addEventListener("pointerdown", press);
+      ["pointerup", "pointerleave", "pointercancel"].forEach(ev => btn.addEventListener(ev, release));
+    }
 
-    wallModeBtn.addEventListener("click", () => {
-      wallPass = !wallPass;
+    bindPadButton(document.getElementById("btnUp"), 0, -1);
+    bindPadButton(document.getElementById("btnDown"), 0, 1);
+    bindPadButton(document.getElementById("btnLeft"), -1, 0);
+    bindPadButton(document.getElementById("btnRight"), 1, 0);
+
+    // Кнопка возврата в Хаб
+    hubBtn.addEventListener("click", () => {
+      try {
+        window.location.href = HUB_URL;
+      } catch (_) {
+        showToast("Переход в Хаб: " + HUB_URL);
+      }
+    });
+    // Переключатель режима стен (Стены ВКЛ x2 / Без стен x1)
+    wallBtn.addEventListener("click", () => {
+      wallsEnabled = !wallsEnabled;
       streak = 0;
       updateHUD();
-      showToast(wallPass ? "Режим сквозь стены включён (x2)" : "Стены опасны (x1)");
+      updateStatusChip();
+      drawFrame(performance.now());
+      showToast(wallsEnabled ? "🧱 Стены ВКЛ — награда x2!" : "🌀 Режим без стен — обычная награда x1");
     });
 
-    startBtn.addEventListener("click", startNewRun);
-    buyLifeBtn.addEventListener("click", reviveRun);
+    startBtn.addEventListener("click", startRun);
+    buyLifeBtn.addEventListener("click", reviveGame);
 
+    // Кнопка Паузы
     pauseBtn.addEventListener("click", () => {
       if (!isRunning) return;
       isPaused = !isPaused;
@@ -704,65 +1252,75 @@
         overlayDesc.innerHTML = `Собрано за забег: <b>${runCoins} COIN</b> • Сейф: <b>${vault} COIN</b>.`;
         startBtn.textContent = "▶ ПРОДОЛЖИТЬ";
         overlay.classList.remove("hidden");
+        updateStatusChip();
       } else {
         pauseBtn.textContent = "⏸ Пауза";
         overlay.classList.add("hidden");
-        const now = performance.now();
-        lastStepTime = now - stepProgress * getStepDurationMs();
-        lastFrameTime = now;
-        rafId = requestAnimationFrame(loop);
+        lastFrameAt = performance.now();
+        rafId = requestAnimationFrame(renderLoop);
       }
     });
 
+    // Кнопка Вывода из Сейфа
     withdrawBtn.addEventListener("click", () => {
       if (vault < WITHDRAW_MIN) {
         showToast(`Нужно от ${WITHDRAW_MIN} COIN в Сейфе (сейчас ${vault})`);
         return;
       }
-      const amount = vault;
+      const paid = vault;
       vault = 0;
       saveVault();
       updateHUD();
-      showToast(`💰 Оформлено к выводу: ${amount} COIN`);
+      haptic("success");
+      showToast(`💰 Оформлено к выводу: ${paid} COIN`);
     });
 
-    document.getElementById("upBtn").addEventListener("click", () => setDirection(0, -1));
-    document.getElementById("downBtn").addEventListener("click", () => setDirection(0, 1));
-    document.getElementById("leftBtn").addEventListener("click", () => setDirection(-1, 0));
-    document.getElementById("rightBtn").addEventListener("click", () => setDirection(1, 0));
-
+    // Управление с клавиатуры (Стрелки и WASD)
     window.addEventListener("keydown", e => {
-      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") setDirection(0, -1);
-      else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") setDirection(0, 1);
-      else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") setDirection(-1, 0);
-      else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") setDirection(1, 0);
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        e.preventDefault();
+        queueDirection(0, -1);
+      } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+        e.preventDefault();
+        queueDirection(0, 1);
+      } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
+        e.preventDefault();
+        queueDirection(-1, 0);
+      } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
+        e.preventDefault();
+        queueDirection(1, 0);
+      }
     });
 
-    let touchStartX = null;
-    let touchStartY = null;
+    // Управление свайпами по игровому полю
+    let swipeX = null;
+    let swipeY = null;
     canvas.addEventListener("touchstart", e => {
       const t = e.touches[0];
-      touchStartX = t.clientX;
-      touchStartY = t.clientY;
+      swipeX = t.clientX;
+      swipeY = t.clientY;
     }, { passive: true });
 
     canvas.addEventListener("touchend", e => {
-      if (touchStartX === null || touchStartY === null) return;
+      if (swipeX === null || swipeY === null) return;
       const t = e.changedTouches[0];
-      const dx = t.clientX - touchStartX;
-      const dy = t.clientY - touchStartY;
-      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 20) {
-        setDirection(dx > 0 ? 1 : -1, 0);
-      } else if (Math.abs(dy) > 20) {
-        setDirection(0, dy > 0 ? 1 : -1);
+      const dx = t.clientX - swipeX;
+      const dy = t.clientY - swipeY;
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 18) {
+        queueDirection(dx > 0 ? 1 : -1, 0);
+      } else if (Math.abs(dy) > 18) {
+        queueDirection(0, dy > 0 ? 1 : -1);
       }
-      touchStartX = null;
-      touchStartY = null;
+      swipeX = null;
+      swipeY = null;
     }, { passive: true });
 
-    resetSnakePosition();
-    drawBoard(performance.now());
-    updateHUD();
+    // Инициализация стартового экрана
+    window.addEventListener("load", () => {
+      initSnakeInCenter();
+      drawFrame(performance.now());
+      updateHUD();
+    });
   </script>
 </body>
 </html>
