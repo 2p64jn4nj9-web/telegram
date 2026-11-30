@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Coin Tetris — CoinGame Mini App</title>
+  <!-- Подключение Telegram WebApp SDK для интеграции с мини-приложением -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    /* Основные цветовые токены CoinGame Hub */
+    :root {
+      --bg-main: #0b0f19;
+      --bg-card: #131a2a;
+      --bg-card-inner: #0e1422;
+      --bg-btn: #182236;
+      --bg-btn-active: #253656;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(245, 184, 46, 0.42);
+      --border-green: rgba(16, 185, 129, 0.42);
+      --border-cyan: rgba(56, 189, 248, 0.42);
+      --text-main: #f3f6fc;
+      --text-muted: #8b9bb4;
+      --gold: #f5b82e;
+      --green: #10b981;
+      --cyan: #38bdf8;
+      --red: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      padding: calc(8px + env(safe-area-inset-top, 0px)) 12px calc(14px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    /* Верхняя панель: кнопка возврата в Хаб, подсказка наград и Пауза */
+    .top-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 6px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-hub {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid var(--border-cyan);
+      color: #bae6fd;
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .btn-hub:active {
+      transform: scale(0.96);
+      background: rgba(56, 189, 248, 0.24);
+    }
+
+    .reward-hint {
+      font-size: 10px;
+      font-weight: 800;
+      color: #fde68a;
+      background: rgba(245, 184, 46, 0.11);
+      border: 1px solid var(--border-gold);
+      border-radius: 8px;
+      padding: 5px 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-pause-top {
+      background: var(--bg-btn);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      border-radius: 9px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.08s ease;
+    }
+
+    .btn-pause-top:active {
+      transform: scale(0.96);
+    }
+
+    .btn-pause-top.paused {
+      border-color: var(--gold);
+      color: #fde68a;
+      background: rgba(245, 184, 46, 0.16);
+    }
+
+    /* Три верхние карточки статистики */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 13px;
+      padding: 7px 9px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .stat-card.gold { border-color: var(--border-gold); }
+    .stat-card.green { border-color: var(--border-green); }
+
+    .stat-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 900;
+      line-height: 1.15;
+    }
+
+    .stat-val.gold { color: var(--gold); }
+    .stat-val.green { color: var(--green); }
+
+    .stat-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-sub b {
+      color: var(--text-main);
+    }
+
+    .next-card-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    canvas#nextCanvas {
+      display: block;
+      width: 44px;
+      height: 30px;
+      background: var(--bg-card-inner);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+
+    /* Центральная игровая зона с полем 10x20 */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      touch-action: none;
+      overflow: hidden;
+    }
+
+    canvas#tetrisCanvas {
+      display: block;
+      height: min(52vh, 390px);
+      width: auto;
+      aspect-ratio: 1 / 2;
+      background: var(--bg-card-inner);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 11px;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Оверлей старта / паузы / окончания игры */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      background: rgba(11, 15, 25, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      gap: 9px;
+      border-radius: 16px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f5b82e, #f43f5e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 8px 20px rgba(245, 184, 46, 0.25);
+    }
+
+    .overlay-title {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+    }
+
+    .overlay-desc {
+      font-size: 12px;
+      color: #c2cde0;
+      line-height: 1.45;
+      max-width: 310px;
+    }
+
+    .legend-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5px;
+      max-width: 310px;
+    }
+
+    .legend-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 3px 7px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .btn-primary {
+      width: 100%;
+      max-width: 250px;
+      padding: 11px 16px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #10b981, #059669);
+      color: #04130d;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      margin-top: 2px;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    /* Кнопка вывода при накоплении >= 100 COIN */
+    .btn-withdraw {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-withdraw.ready {
+      border-color: var(--gold);
+      color: #fde68a;
+      background: linear-gradient(180deg, rgba(245, 184, 46, 0.22), rgba(245, 184, 46, 0.08));
+    }
+
+    /* Сенсорная панель управления для телефона и ПК */
+    .controls-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 100%;
+    }
+
+    .controls-top-row {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      height: 54px;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-btn);
+      color: var(--text-main);
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.06s ease, background 0.08s ease, border-color 0.08s ease;
+    }
+
+    .ctrl-btn:active,
+    .ctrl-btn.pressed {
+      background: var(--bg-btn-active);
+      border-color: var(--border-cyan);
+      transform: scale(0.97);
+    }
+
+    .ctrl-btn.rotate-btn {
+      background: rgba(168, 85, 247, 0.16);
+      border-color: rgba(168, 85, 247, 0.42);
+      color: #e9d5ff;
+      font-size: 18px;
+    }
+
+    .ctrl-btn.drop-btn {
+      width: 100%;
+      height: 50px;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.18), rgba(16, 185, 129, 0.09));
+      border-color: var(--border-green);
+      color: #a7f3d0;
+      font-size: 14px;
+      letter-spacing: 0.3px;
+    }
+
+    /* Всплывающее уведомление-тост */
+    .toast {
+      position: fixed;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 9px 14px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 40;
+      max-width: 92%;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Верхняя панель навигации и паузы -->
+    <div class="top-bar">
+      <button class="btn-hub" id="hubBtn" type="button">← В хаб</button>
+      <div class="reward-hint">1л: +1 • 2л: +4 • 3л: +9 • 4л: +16🪙</div>
+      <button class="btn-pause-top" id="pauseBtn" type="button">⏸ Пауза</button>
+    </div>
+
+    <!-- Три карточки статистики: Сейф, За забег + Темп, Следующая фигура + Рекорд -->
+    <div class="stats-grid">
+      <div class="stat-card gold">
+        <div class="stat-label">🔐 Сейф</div>
+        <div class="stat-val gold" id="vaultVal">0</div>
+        <div class="stat-sub">Вывод от 100</div>
+      </div>
+
+      <div class="stat-card green">
+        <div class="stat-label">🪙 За забег</div>
+        <div class="stat-val green" id="runCoinsVal">0</div>
+        <div class="stat-sub">Темп <b id="speedMultVal">x1.00</b></div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">🔮 Далее / Рек</div>
+        <div class="next-card-body">
+          <canvas id="nextCanvas" width="88" height="60"></canvas>
+          <div style="text-align: right; min-width: 0;">
+            <div class="stat-val" style="font-size: 15px;" id="bestVal">0</div>
+            <div class="stat-sub">Лин: <b id="linesVal">0</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Игровое поле 10x20 -->
+    <div class="stage-wrap" id="stageWrap">
+      <canvas id="tetrisCanvas" width="240" height="480"></canvas>
+
+      <div class="overlay" id="overlay">
+        <div class="overlay-badge">🧱</div>
+        <div class="overlay-title" id="overlayTitle">COIN TETRIS</div>
+        <div class="overlay-desc" id="overlayDesc">
+          Собирайте ряды цветных фигур — монеты сразу попадают в общий <b>Сейф</b>, а каждые <b>10 монет</b> ускоряют темп на <b>+10%</b>!
+        </div>
+        <div class="legend-pills">
+          <div class="legend-pill">1 линия = +1 🪙</div>
+          <div class="legend-pill">2 линии = +4 🪙</div>
+          <div class="legend-pill">3 линии = +9 🪙</div>
+          <div class="legend-pill">4 линии = +16 🪙</div>
+        </div>
+        <button class="btn-primary" id="startBtn" type="button">▶ ИГРАТЬ</button>
+      </div>
+    </div>
+
+    <!-- Кнопка вывода средств из Сейфа -->
+    <button class="btn-withdraw" id="withdrawBtn" type="button">💰 Вывести из Сейфа (от 100 COIN)</button>
+
+    <!-- Крупные кнопки управления -->
+    <div class="controls-panel">
+      <div class="controls-top-row">
+        <button class="ctrl-btn" id="btnLeft" type="button" aria-label="Влево">◀</button>
+        <button class="ctrl-btn rotate-btn" id="btnRotate" type="button" aria-label="Поворот">↻ Поворот</button>
+        <button class="ctrl-btn" id="btnRight" type="button" aria-label="Вправо">▶</button>
+      </div>
+      <button class="ctrl-btn drop-btn" id="btnDown" type="button" aria-label="Ускорить / Сбросить вниз">▼ Вниз / Быстрый сброс</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Настройки игры, сетки 10x20 и общего Сейфа CoinGame Hub
+    const HUB_URL = "https://2p64jn4nj9-web.github.io/telegram/?v=8";
+    const VAULT_PRIMARY_KEY = "cv_vault";
+    const VAULT_FALLBACK_KEY = "cs_vault";
+    const BEST_KEY = "tetris_best";
+    const WITHDRAW_MIN = 100;
+
+    const COLS = 10;
+    const ROWS = 20;
+    const CELL = 24;
+    const BASE_DROP_MS = 780;
+
+    // Инициализация Telegram WebApp SDK
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        if (tg.setHeaderColor) tg.setHeaderColor("#0b0f19");
+        if (tg.setBackgroundColor) tg.setBackgroundColor("#0b0f19");
+        if (tg.BackButton) {
+          tg.BackButton.show();
+          tg.BackButton.onClick(() => { window.location.href = HUB_URL; });
+        }
+      } catch (_) {}
+    }
+
+    function haptic(type = "light") {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (type === "success" || type === "error" || type === "warning") {
+          tg.HapticFeedback.notificationOccurred(type);
+        } else {
+          tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (_) {}
+    }
+
+    // Уникальные яркие цвета для каждой из 7 фигур
+    const SHAPES = {
+      O: {
+        fill: "#facc15",
+        light: "#fef08a",
+        dark: "#ca8a04",
+        matrix: [
+          [1, 1],
+          [1, 1]
+        ]
+      },
+      I: {
+        fill: "#f43f5e",
+        light: "#fda4af",
+        dark: "#be123c",
+        matrix: [
+          [0, 0, 0, 0],
+          [1, 1, 1, 1],
+          [0, 0, 0, 0],
+          [0, 0, 0, 0]
+        ]
+      },
+      T: {
+        fill: "#a855f7",
+        light: "#e9d5ff",
+        dark: "#7e22ce",
+        matrix: [
+          [0, 1, 0],
+          [1, 1, 1],
+          [0, 0, 0]
+        ]
+      },
+      S: {
+        fill: "#10b981",
+        light: "#a7f3d0",
+        dark: "#047857",
+        matrix: [
+          [0, 1, 1],
+          [1, 1, 0],
+          [0, 0, 0]
+        ]
+      },
+      Z: {
+        fill: "#fb923c",
+        light: "#fed7aa",
+        dark: "#c2410c",
+        matrix: [
+          [1, 1, 0],
+          [0, 1, 1],
+          [0, 0, 0]
+        ]
+      },
+      J: {
+        fill: "#3b82f6",
+        light: "#bfdbfe",
+        dark: "#1d4ed8",
+        matrix: [
+          [1, 0, 0],
+          [1, 1, 1],
+          [0, 0, 0]
+        ]
+      },
+      L: {
+        fill: "#06b6d4",
+        light: "#a5f3fc",
+        dark: "#0e7490",
+        matrix: [
+          [0, 0, 1],
+          [1, 1, 1],
+          [0, 0, 0]
+        ]
+      }
+    };
+
+    const SHAPE_KEYS = Object.keys(SHAPES);
+
+    // Элементы интерфейса
+    const stageWrapEl = document.getElementById("stageWrap");
+    const canvas = document.getElementById("tetrisCanvas");
+    const ctx = canvas.getContext("2d");
+    const nextCanvas = document.getElementById("nextCanvas");
+    const nextCtx = nextCanvas.getContext("2d");
+
+    const overlayEl = document.getElementById("overlay");
+    const overlayTitleEl = document.getElementById("overlayTitle");
+    const overlayDescEl = document.getElementById("overlayDesc");
+    const startBtn = document.getElementById("startBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const hubBtn = document.getElementById("hubBtn");
+    const withdrawBtn = document.getElementById("withdrawBtn");
+    const toastEl = document.getElementById("toast");
+
+    const vaultValEl = document.getElementById("vaultVal");
+    const runCoinsValEl = document.getElementById("runCoinsVal");
+    const speedMultValEl = document.getElementById("speedMultVal");
+    const bestValEl = document.getElementById("bestVal");
+    const linesValEl = document.getElementById("linesVal");
+
+    // Безопасная работа с localStorage для общего Сейфа
+    function readVault() {
+      try {
+        const primary = localStorage.getItem(VAULT_PRIMARY_KEY);
+        if (primary !== null && primary !== "") {
+          return Math.max(0, Math.floor(Number(primary) || 0));
+        }
+        const fallback = localStorage.getItem(VAULT_FALLBACK_KEY);
+        return Math.max(0, Math.floor(Number(fallback) || 0));
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function writeVault(val) {
+      const clean = Math.max(0, Math.floor(Number(val) || 0));
+      try {
+        localStorage.setItem(VAULT_PRIMARY_KEY, String(clean));
+        localStorage.setItem(VAULT_FALLBACK_KEY, String(clean));
+      } catch (_) {}
+    }
+
+    function readBest() {
+      try {
+        return Math.max(0, Math.floor(Number(localStorage.getItem(BEST_KEY) || 0)));
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function writeBest(val) {
+      try {
+        localStorage.setItem(BEST_KEY, String(val));
+      } catch (_) {}
+    }
+
+    // Игровые переменные
+    let vault = readVault();
+    let bestScore = readBest();
+    let runCoins = 0;
+    let totalLines = 0;
+
+    let grid = createEmptyGrid();
+    let bag = [];
+    let currentPiece = null;
+    let nextPieceType = null;
+
+    let isRunning = false;
+    let isPaused = false;
+    let dropAccumMs = 0;
+    let lastFrameAt = 0;
+    let rafId = null;
+    let toastTimer = null;
+
+    // Визуальные эффекты при сгорании линий: вспышка рядов, летящие монеты, искры и текст
+    let lineFlashes = [];
+    let flyingCoins = [];
+    let sparkParticles = [];
+    let floatingLabels = [];
+
+    function createEmptyGrid() {
+      return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    // Скорость увеличивается на +10% каждые 10 собранных монет
+    function getSpeedMultiplier() {
+      return Math.pow(1.1, Math.floor(runCoins / 10));
+    }
+
+    function getDropIntervalMs() {
+      return Math.max(115, BASE_DROP_MS / getSpeedMultiplier());
+    }
+
+    // Квадратичная прогрессия наград: 1 -> 1, 2 -> 4, 3 -> 9, 4 -> 16
+    function getCoinsForLines(count) {
+      if (count <= 0) return 0;
+      return count * count;
+    }
+
+    function updateHUD() {
+      vault = readVault();
+      vaultValEl.textContent = vault;
+      runCoinsValEl.textContent = runCoins;
+      speedMultValEl.textContent = `x${getSpeedMultiplier().toFixed(2)}`;
+      bestValEl.textContent = bestScore;
+      linesValEl.textContent = totalLines;
+
+      if (vault >= WITHDRAW_MIN) {
+        withdrawBtn.classList.add("ready");
+        withdrawBtn.textContent = `💰 Вывести из Сейфа (${vault} COIN)`;
+      } else {
+        withdrawBtn.classList.remove("ready");
+        withdrawBtn.textContent = `💰 Вывести из Сейфа (от 100 COIN)`;
+      }
+    }
+
+    // 7-bag генератор для честного выпадения всех 7 фигур без долгих повторов
+    function drawFromBag() {
+      if (bag.length === 0) {
+        bag = [...SHAPE_KEYS];
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+      }
+      return bag.pop();
+    }
+
+    function createPiece(type) {
+      const shape = SHAPES[type];
+      const matrix = shape.matrix.map(row => [...row]);
+      return {
+        type,
+        matrix,
+        x: Math.floor((COLS - matrix[0].length) / 2),
+        y: type === "I" ? -1 : 0
+      };
+    }
+
+    // Отрисовка мини-предпросмотра следующей фигуры
+    function drawNextPreview() {
+      nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+      if (!nextPieceType) return;
+
+      const shape = SHAPES[nextPieceType];
+      const m = shape.matrix;
+      let minR = m.length, maxR = -1, minC = m[0].length, maxC = -1;
+
+      for (let r = 0; r < m.length; r++) {
+        for (let c = 0; c < m[r].length; c++) {
+          if (m[r][c]) {
+            if (r < minR) minR = r;
+            if (r > maxR) maxR = r;
+            if (c < minC) minC = c;
+            if (c > maxC) maxC = c;
+          }
+        }
+      }
+
+      const wCells = maxC - minC + 1;
+      const hCells = maxR - minR + 1;
+      const boxSize = 14;
+      const offsetX = Math.floor((nextCanvas.width - wCells * boxSize) / 2);
+      const offsetY = Math.floor((nextCanvas.height - hCells * boxSize) / 2);
+
+      for (let r = minR; r <= maxR; r++) {
+        for (let c = minC; c <= maxC; c++) {
+          if (!m[r][c]) continue;
+          const px = offsetX + (c - minC) * boxSize;
+          const py = offsetY + (r - minR) * boxSize;
+          drawStyledBlock(nextCtx, px, py, boxSize, nextPieceType, 1);
+        }
+      }
+    }
+
+    // Проверка столкновений фигуры с границами и уложенными блоками
+    function isValidPosition(piece, offsetX = 0, offsetY = 0, testMatrix = piece.matrix) {
+      for (let r = 0; r < testMatrix.length; r++) {
+        for (let c = 0; c < testMatrix[r].length; c++) {
+          if (!testMatrix[r][c]) continue;
+          const nx = piece.x + c + offsetX;
+          const ny = piece.y + r + offsetY;
+
+          if (nx < 0 || nx >= COLS || ny >= ROWS) return false;
+          if (ny >= 0 && grid[ny][nx] !== null) return false;
+        }
+      }
+      return true;
+    }
+
+    // Поворот матрицы по часовой стрелке со сдвигом от стен (wall-kick)
+    function rotateMatrixCW(matrix) {
+      const N = matrix.length;
+      const res = Array.from({ length: N }, () => Array(N).fill(0));
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          res[c][N - 1 - r] = matrix[r][c];
+        }
+      }
+      return res;
+    }
+
+    function rotateCurrentPiece() {
+      if (!isRunning || isPaused || !currentPiece) return;
+      if (currentPiece.type === "O") {
+        haptic("light");
+        return;
+      }
+
+      const rotated = rotateMatrixCW(currentPiece.matrix);
+      const kicks = [0, -1, 1, -2, 2];
+      for (const dx of kicks) {
+        if (isValidPosition(currentPiece, dx, 0, rotated)) {
+          currentPiece.matrix = rotated;
+          currentPiece.x += dx;
+          haptic("light");
+          return;
+        }
+      }
+    }
+
+    function moveHorizontal(dx) {
+      if (!isRunning || isPaused || !currentPiece) return;
+      if (isValidPosition(currentPiece, dx, 0)) {
+        currentPiece.x += dx;
+        haptic("light");
+      }
+    }
+
+    function moveSoftDown() {
+      if (!isRunning || isPaused || !currentPiece) return;
+      if (isValidPosition(currentPiece, 0, 1)) {
+        currentPiece.y += 1;
+        dropAccumMs = 0;
+      } else {
+        lockPieceAndSpawnNext();
+      }
+    }
+
+    function hardDrop() {
+      if (!isRunning || isPaused || !currentPiece) return;
+      let dropped = 0;
+      while (isValidPosition(currentPiece, 0, 1)) {
+        currentPiece.y += 1;
+        dropped += 1;
+      }
+      if (dropped > 0) {
+        haptic("medium");
+      }
+      lockPieceAndSpawnNext();
+    }
+
+    // Запуск красивой анимации золотых монет, искр и всплывающей награды при очистке рядов
+    function triggerLineClearEffects(clearedRows, earnedCoins) {
+      const now = performance.now();
+
+      clearedRows.forEach(rowIdx => {
+        const rowY = rowIdx * CELL + CELL / 2;
+
+        // 1. Вспышка сгорающей полосы
+        lineFlashes.push({
+          y: rowIdx * CELL,
+          life: 1.0
+        });
+
+        // 2. Разлетающиеся золотые монетки с вращением вдоль сгоревшего ряда
+        const coinsPerRow = Math.max(3, Math.min(7, earnedCoins + 2));
+        for (let i = 0; i < coinsPerRow; i++) {
+          const startX = ((i + 0.5) / coinsPerRow) * canvas.width + (Math.random() - 0.5) * 14;
+          flyingCoins.push({
+            x: startX,
+            y: rowY,
+            vx: (Math.random() - 0.5) * 150,
+            vy: -130 - Math.random() * 140,
+            gravity: 340,
+            spinPhase: Math.random() * Math.PI * 2,
+            spinSpeed: 10 + Math.random() * 8,
+            radius: 7 + Math.random() * 2.5,
+            life: 1.0
+          });
+        }
+
+        // 3. Золотые искры-частицы
+        for (let s = 0; s < 16; s++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 40 + Math.random() * 150;
+          sparkParticles.push({
+            x: Math.random() * canvas.width,
+            y: rowY + (Math.random() - 0.5) * 8,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 35,
+            size: 2 + Math.random() * 2.5,
+            color: Math.random() < 0.5 ? "#fde047" : "#f59e0b",
+            life: 1.0
+          });
+        }
+      });
+
+      // 4. Всплывающий заголовок с количеством монет в центре сгорания
+      const midRow = clearedRows.reduce((acc, r) => acc + r, 0) / clearedRows.length;
+      const labelY = Math.max(46, Math.min(canvas.height - 40, midRow * CELL + CELL / 2));
+      const count = clearedRows.length;
+      const prefix = count === 4 ? "ТЕТРИС! " : count === 3 ? "ТРОЙНОЙ! " : count === 2 ? "ДВОЙНОЙ! " : "";
+
+      floatingLabels.push({
+        text: `${prefix}+${earnedCoins} COIN`,
+        x: canvas.width / 2,
+        y: labelY,
+        vy: -46,
+        scale: count >= 3 ? 1.18 : 1.0,
+        life: 1.0,
+        bornAt: now
+      });
+    }
+
+    // Фиксация фигуры в стакане, подсчёт сгоревших линий и начисление монет в Сейф
+    function lockPieceAndSpawnNext() {
+      for (let r = 0; r < currentPiece.matrix.length; r++) {
+        for (let c = 0; c < currentPiece.matrix[r].length; c++) {
+          if (!currentPiece.matrix[r][c]) continue;
+          const gx = currentPiece.x + c;
+          const gy = currentPiece.y + r;
+          if (gy < 0) {
+            endGame();
+            return;
+          }
+          grid[gy][gx] = currentPiece.type;
+        }
+      }
+
+      // Поиск заполненных рядов
+      const fullRows = [];
+      for (let r = 0; r < ROWS; r++) {
+        if (grid[r].every(cell => cell !== null)) {
+          fullRows.push(r);
+        }
+      }
+
+      if (fullRows.length > 0) {
+        const earned = getCoinsForLines(fullRows.length);
+        triggerLineClearEffects(fullRows, earned);
+
+        // Удаляем заполненные ряды и опускаем верхние
+        for (const r of fullRows) {
+          grid.splice(r, 1);
+          grid.unshift(Array(COLS).fill(null));
+        }
+
+        const prevSpeedTier = Math.floor(runCoins / 10);
+        runCoins += earned;
+        totalLines += fullRows.length;
+
+        vault = readVault() + earned;
+        writeVault(vault);
+
+        if (runCoins > bestScore) {
+          bestScore = runCoins;
+          writeBest(bestScore);
+        }
+
+        updateHUD();
+        haptic("success");
+
+        const newSpeedTier = Math.floor(runCoins / 10);
+        if (newSpeedTier > prevSpeedTier) {
+          showToast(`⚡ Ускорение темпа! Теперь x${getSpeedMultiplier().toFixed(2)}`);
+        }
+      }
+
+      // Спавн следующей фигуры
+      currentPiece = createPiece(nextPieceType);
+      nextPieceType = drawFromBag();
+      drawNextPreview();
+      dropAccumMs = 0;
+
+      if (!isValidPosition(currentPiece, 0, 0)) {
+        endGame();
+      }
+    }
+
+    function startNewGame() {
+      grid = createEmptyGrid();
+      bag = [];
+      runCoins = 0;
+      totalLines = 0;
+      lineFlashes = [];
+      flyingCoins = [];
+      sparkParticles = [];
+      floatingLabels = [];
+
+      const firstType = drawFromBag();
+      nextPieceType = drawFromBag();
+      currentPiece = createPiece(firstType);
+
+      isRunning = true;
+      isPaused = false;
+      dropAccumMs = 0;
+
+      pauseBtn.textContent = "⏸ Пауза";
+      pauseBtn.classList.remove("paused");
+      overlayEl.classList.add("hidden");
+
+      updateHUD();
+      drawNextPreview();
+      haptic("medium");
+
+      lastFrameAt = performance.now();
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function endGame() {
+      isRunning = false;
+      isPaused = false;
+      cancelAnimationFrame(rafId);
+      updateHUD();
+
+      overlayTitleEl.textContent = "СТАКАН ЗАПОЛНЕН";
+      overlayDescEl.innerHTML =
+        `Собрано за забег: <b>${runCoins} COIN</b> (${totalLines} лин.).<br/>` +
+        `Все монеты сохранены в общем Сейфе: <b>${vault} COIN</b>.`;
+      startBtn.textContent = "▶ ИГРАТЬ СНОВА";
+      overlayEl.classList.remove("hidden");
+      haptic("error");
+    }
+
+    function togglePause() {
+      if (!isRunning) return;
+      isPaused = !isPaused;
+      if (isPaused) {
+        cancelAnimationFrame(rafId);
+        pauseBtn.textContent = "▶ Продолжить";
+        pauseBtn.classList.add("paused");
+        overlayTitleEl.textContent = "ПАУЗА";
+        overlayDescEl.innerHTML =
+          `За забег: <b>${runCoins} COIN</b> • Темп: <b>x${getSpeedMultiplier().toFixed(2)}</b>.<br/>` +
+          `В общем Сейфе: <b>${vault} COIN</b>.`;
+        startBtn.textContent = "▶ ПРОДОЛЖИТЬ";
+        overlayEl.classList.remove("hidden");
+      } else {
+        pauseBtn.textContent = "⏸ Пауза";
+        pauseBtn.classList.remove("paused");
+        overlayEl.classList.add("hidden");
+        lastFrameAt = performance.now();
+        rafId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    // Отрисовка объёмного цветного блока фигуры
+    function drawStyledBlock(targetCtx, x, y, size, type, alpha = 1) {
+      const palette = SHAPES[type];
+      if (!palette) return;
+
+      targetCtx.save();
+      targetCtx.globalAlpha = alpha;
+
+      const pad = 1;
+      const w = size - pad * 2;
+      const h = size - pad * 2;
+      const bx = x + pad;
+      const by = y + pad;
+
+      // Основной цвет блока
+      targetCtx.fillStyle = palette.fill;
+      targetCtx.beginPath();
+      if (typeof targetCtx.roundRect === "function") {
+        targetCtx.roundRect(bx, by, w, h, 4);
+      } else {
+        targetCtx.rect(bx, by, w, h);
+      }
+      targetCtx.fill();
+
+      // Верхний светлый блик
+      targetCtx.fillStyle = palette.light;
+      targetCtx.globalAlpha = alpha * 0.48;
+      targetCtx.fillRect(bx + 2, by + 1.5, w - 4, 3);
+
+      // Нижняя тень для объёма
+      targetCtx.fillStyle = palette.dark;
+      targetCtx.globalAlpha = alpha * 0.55;
+      targetCtx.fillRect(bx + 2, by + h - 4, w - 4, 2.5);
+
+      targetCtx.restore();
+    }
+
+    // Отрисовка всего поля 10x20 и анимаций
+    function renderScene(dtSec) {
+      ctx.fillStyle = "#0e1422";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Фоновая сетка 10x20
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+      ctx.lineWidth = 1;
+      for (let c = 1; c < COLS; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * CELL, 0);
+        ctx.lineTo(c * CELL, canvas.height);
+        ctx.stroke();
+      }
+      for (let r = 1; r < ROWS; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * CELL);
+        ctx.lineTo(canvas.width, r * CELL);
+        ctx.stroke();
+      }
+
+      // Уложенные блоки
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const type = grid[r][c];
+          if (type) {
+            drawStyledBlock(ctx, c * CELL, r * CELL, CELL, type, 1);
+          }
+        }
+      }
+
+      // Текущая падающая фигура
+      if (currentPiece) {
+        for (let r = 0; r < currentPiece.matrix.length; r++) {
+          for (let c = 0; c < currentPiece.matrix[r].length; c++) {
+            if (!currentPiece.matrix[r][c]) continue;
+            const px = currentPiece.x + c;
+            const py = currentPiece.y + r;
+            if (py >= 0) {
+              drawStyledBlock(ctx, px * CELL, py * CELL, CELL, currentPiece.type, 1);
+            }
+          }
+        }
+      }
+
+      // Вспышки сгорающих полос
+      for (let i = lineFlashes.length - 1; i >= 0; i--) {
+        const f = lineFlashes[i];
+        f.life -= dtSec * 3.2;
+        if (f.life <= 0) {
+          lineFlashes.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.fillStyle = `rgba(254, 240, 138, ${f.life * 0.72})`;
+        ctx.fillRect(0, f.y, canvas.width, CELL);
+        ctx.restore();
+      }
+
+      // Золотые искры
+      for (let i = sparkParticles.length - 1; i >= 0; i--) {
+        const p = sparkParticles[i];
+        p.life -= dtSec * 1.9;
+        if (p.life <= 0) {
+          sparkParticles.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dtSec;
+        p.y += p.vy * dtSec;
+        p.vy += 180 * dtSec;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Анимация вращающихся золотых монет при сгорании линий
+      for (let i = flyingCoins.length - 1; i >= 0; i--) {
+        const mc = flyingCoins[i];
+        mc.life -= dtSec * 1.25;
+        if (mc.life <= 0) {
+          flyingCoins.splice(i, 1);
+          continue;
+        }
+
+        mc.x += mc.vx * dtSec;
+        mc.y += mc.vy * dtSec;
+        mc.vy += mc.gravity * dtSec;
+        mc.spinPhase += mc.spinSpeed * dtSec;
+
+        const scaleX = Math.max(0.22, Math.abs(Math.cos(mc.spinPhase)));
+
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, mc.life * 1.4);
+        ctx.translate(mc.x, mc.y);
+        ctx.scale(scaleX, 1);
+
+        // Внешний золотой круг
+        ctx.fillStyle = "#f5b82e";
+        ctx.shadowColor = "rgba(245, 184, 46, 0.75)";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(0, 0, mc.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Светлый ободок монеты
+        ctx.strokeStyle = "#fef08a";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Внутренний знак монеты
+        ctx.fillStyle = "#78350f";
+        ctx.font = "900 9px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("C", 0, 0.5);
+
+        ctx.restore();
+      }
+
+      // Всплывающий текст награды (+1 / +4 / +9 / +16 COIN)
+      for (let i = floatingLabels.length - 1; i >= 0; i--) {
+        const lbl = floatingLabels[i];
+        lbl.life -= dtSec * 1.05;
+        if (lbl.life <= 0) {
+          floatingLabels.splice(i, 1);
+          continue;
+        }
+        lbl.y += lbl.vy * dtSec;
+
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, lbl.life * 1.35);
+        ctx.font = `900 ${Math.round(16 * lbl.scale)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(11, 15, 25, 0.92)";
+        ctx.strokeText(lbl.text, lbl.x, lbl.y);
+
+        ctx.fillStyle = "#fde047";
+        ctx.fillText(lbl.text, lbl.x, lbl.y);
+        ctx.restore();
+      }
+    }
+
+    function gameLoop(now) {
+      if (!isRunning || isPaused) return;
+      const dtMs = Math.min(now - lastFrameAt, 100);
+      lastFrameAt = now;
+
+      dropAccumMs += dtMs;
+      const interval = getDropIntervalMs();
+      if (dropAccumMs >= interval) {
+        dropAccumMs -= interval;
+        moveSoftDown();
+      }
+
+      if (isRunning && !isPaused) {
+        renderScene(dtMs / 1000);
+        rafId = requestAnimationFrame(gameLoop);
+      }
+    }
+
+    // Обработчики кнопок интерфейса
+    hubBtn.addEventListener("click", () => {
+      try {
+        window.location.href = HUB_URL;
+      } catch (_) {
+        showToast("Переход в Хаб: " + HUB_URL);
+      }
+    });
+
+    pauseBtn.addEventListener("click", togglePause);
+
+    startBtn.addEventListener("click", () => {
+      if (isRunning && isPaused) {
+        togglePause();
+      } else {
+        startNewGame();
+      }
+    });
+
+    withdrawBtn.addEventListener("click", () => {
+      vault = readVault();
+      if (vault < WITHDRAW_MIN) {
+        showToast(`В Сейфе нужно от ${WITHDRAW_MIN} COIN (сейчас ${vault})`);
+        haptic("warning");
+        return;
+      }
+      const paid = vault;
+      writeVault(0);
+      updateHUD();
+      haptic("success");
+      showToast(`💰 Оформлено к выводу: ${paid} COIN!`);
+    });
+
+    // Привязка экранных кнопок управления
+    function bindControl(btnEl, actionFn) {
+      btnEl.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        btnEl.classList.add("pressed");
+        actionFn();
+      });
+      ["pointerup", "pointerleave", "pointercancel"].forEach(ev => {
+        btnEl.addEventListener(ev, () => btnEl.classList.remove("pressed"));
+      });
+    }
+
+    bindControl(document.getElementById("btnLeft"), () => moveHorizontal(-1));
+    bindControl(document.getElementById("btnRight"), () => moveHorizontal(1));
+    bindControl(document.getElementById("btnRotate"), rotateCurrentPiece);
+    bindControl(document.getElementById("btnDown"), hardDrop);
+
+    // Свайпы и тап по игровому полю
+    let touchStartX = null;
+    let touchStartY = null;
+    let touchStartTime = 0;
+
+    stageWrapEl.addEventListener("touchstart", e => {
+      if (!isRunning || isPaused || !e.touches || e.touches.length === 0) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      touchStartTime = performance.now();
+    }, { passive: true });
+
+    stageWrapEl.addEventListener("touchend", e => {
+      if (touchStartX === null || touchStartY === null) return;
+      if (!e.changedTouches || e.changedTouches.length === 0) return;
+
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      const elapsed = performance.now() - touchStartTime;
+      touchStartX = null;
+      touchStartY = null;
+
+      if (Math.abs(dx) < 16 && Math.abs(dy) < 16 && elapsed < 260) {
+        rotateCurrentPiece();
+        return;
+      }
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        moveHorizontal(dx > 0 ? 1 : -1);
+      } else if (dy > 24) {
+        hardDrop();
+      }
+    }, { passive: true });
+
+    // Управление с клавиатуры
+    window.addEventListener("keydown", e => {
+      if (!isRunning || isPaused) return;
+      if (e.code === "ArrowLeft" || e.code === "KeyA") {
+        e.preventDefault();
+        moveHorizontal(-1);
+      } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+        e.preventDefault();
+        moveHorizontal(1);
+      } else if (e.code === "ArrowUp" || e.code === "KeyW") {
+        e.preventDefault();
+        rotateCurrentPiece();
+      } else if (e.code === "ArrowDown" || e.code === "KeyS") {
+        e.preventDefault();
+        moveSoftDown();
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        hardDrop();
+      }
+    });
+
+    window.addEventListener("focus", updateHUD);
+
+    // Инициализация стартового вида
+    window.addEventListener("load", () => {
+      updateHUD();
+      renderScene(0);
+    });
+  </script>
+</body>
+</html>
