@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>CoinGame Hub — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-main: #0b0f19;
+      --bg-card: #131a2a;
+      --bg-card-inner: #0e1422;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(245, 184, 46, 0.4);
+      --border-cyan: rgba(56, 189, 248, 0.4);
+      --border-green: rgba(16, 185, 129, 0.4);
+      --text-main: #f3f6fc;
+      --text-muted: #8b9bb4;
+      --gold: #f5b82e;
+      --cyan: #38bdf8;
+      --green: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .hub {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-banner {
+      background: linear-gradient(135deg, rgba(245, 184, 46, 0.14), rgba(56, 189, 248, 0.08)), var(--bg-card);
+      border: 1px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hub-title {
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.3px;
+    }
+
+    .hub-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .vault-box {
+      background: var(--bg-card-inner);
+      border: 1px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 8px 12px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .vault-label {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .vault-num {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--gold);
+      line-height: 1.15;
+    }
+
+    .games-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .game-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .game-card:active {
+      transform: scale(0.985);
+    }
+
+    .game-card.vacuum {
+      border-color: var(--border-cyan);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.09), rgba(19, 26, 42, 1));
+    }
+
+    .game-card.snake {
+      border-color: var(--border-green);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), rgba(19, 26, 42, 1));
+    }
+
+    .game-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .game-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .vacuum .game-icon {
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .snake .game-icon {
+      background: rgba(16, 185, 129, 0.18);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .game-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .game-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    .play-pill {
+      padding: 8px 13px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .vacuum .play-pill {
+      background: var(--cyan);
+      color: #06131d;
+    }
+
+    .snake .play-pill {
+      background: var(--green);
+      color: #04130d;
+    }
+
+    .note-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 13px;
+      padding: 11px 13px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .note-box b {
+      color: var(--gold);
+    }
+  </style>
+</head>
+<body>
+  <div class="hub">
+    <div class="top-banner">
+      <div>
+        <div class="hub-title">COINGAME HUB</div>
+        <div class="hub-sub">Выберите аркаду • Единый Сейф</div>
+      </div>
+      <div class="vault-box">
+        <div class="vault-label">🔐 СЕЙФ</div>
+        <div class="vault-num" id="hubVault">0 COIN</div>
+      </div>
+    </div>
+
+    <div class="games-list">
+      <div class="game-card vacuum" id="openVacuum">
+        <div class="game-left">
+          <div class="game-icon">🧹</div>
+          <div>
+            <div class="game-name">Coin Vacuum</div>
+            <div class="game-desc">Вертикальный заезд: засасывайте монеты, растите мешок и берегитесь камней.</div>
+          </div>
+        </div>
+        <div class="play-pill">ИГРАТЬ</div>
+      </div>
+
+      <div class="game-card snake" id="openSnake">
+        <div class="game-left">
+          <div class="game-icon">🐍</div>
+          <div>
+            <div class="game-name">Змейка</div>
+            <div class="game-desc">Классический аркадный забег с бонусами и пополнением общего Сейфа.</div>
+          </div>
+        </div>
+        <div class="play-pill">ЗАПУСТИТЬ</div>
+      </div>
+    </div>
+
+    <div class="note-box">
+      Кнопка меню <b>START</b> остаётся привязанной к <b>https://2p64jn4nj9-web.github.io/telegram/</b>, а из этого меню открываются обе игры.
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor("#0b0f19");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#0b0f19");
+    }
+
+    const vault = Number(localStorage.getItem("cv_vault") || 0);
+    document.getElementById("hubVault").textContent = `${vault} COIN`;
+
+    // Ссылка на игру Пылесос в репозитории VACUUM
+    const VACUUM_URL = "https://2p64jn4nj9-web.github.io/VACUUM/";
+
+    document.getElementById("openVacuum").addEventListener("click", () => {
+      if (tg && typeof tg.openLink === "function") {
+        // Для запуска внутри Telegram WebView переходим по URL
+        window.location.href = VACUUM_URL;
+      } else {
+        window.location.href = VACUUM_URL;
+      }
+    });
+
+    document.getElementById("openSnake").addEventListener("click", () => {
+      // Если ваша Змейка лежит в подпапке репозитория telegram (например, /telegram/snake/), укажите этот путь ниже
+      const snakeUrl = "./snake/";
+      fetch(snakeUrl, { method: "HEAD" })
+        .then(res => {
+          if (res.ok) {
+            window.location.href = snakeUrl;
+          } else {
+            alert("Укажите путь к вашей Змейке в переменной snakeUrl (например, ./snake/index.html).");
+          }
+        })
+        .catch(() => {
+          window.location.href = snakeUrl;
+        });
+    });
+  </script>
+</body>
+</html>
