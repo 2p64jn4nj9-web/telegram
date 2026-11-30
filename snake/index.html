@@ -456,14 +456,14 @@
     const LIFE_COST = 25;
     const GRID = 18;
     const TILE = 20;
-
-    // Тайминги скорости и столкновений
-    const BASE_STEP_MS = 260;       // Спокойная начальная скорость (260 мс на клетку)
-    const SPEED_PER_COIN = 0.05;    // +5% к скорости за каждую съеденную монету
-    const MAX_SPEED_MULT = 3.0;     // Максимальный множитель скорости x3.00
-    const STUN_DURATION_MS = 1000;  // 1 секунда замирания при ударе
-    const BLINK_DURATION_MS = 3000; // 3 секунды мигающей неуязвимости без сбора монет
-    const RARE_COIN_CHANCE = 0.11;  // ~11% шанс появления редкой фиолетовой монеты +5
+    // Таймеры скорости и столкновений
+    const BASE_STEP_MS = 260;          // Спокойная начальная скорость (260 мс на клетку)
+    const SPEED_PER_COIN = 0.05;       // +5% к скорости за каждую съеденную монету
+    const MAX_SPEED_MULT = 3.0;        // Максимальный множитель скорости x3.00
+    const STUN_DURATION_MS = 1000;     // 1 секунда замирания при ударе
+    const BLINK_DURATION_MS = 3000;    // 3 секунды мигающей неуязвимости без сбора монет
+    const RARE_COIN_CHANCE = 0.055;    // Редкий шанс (~5.5%) появления фиолетовой монеты +5
+    const RARE_COIN_LIFETIME_MS = 5000; // Бонусная монета живёт ровно 5 секунд
 
     // Инициализация Telegram WebApp SDK
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -542,7 +542,8 @@
 
     let dir = { x: 1, y: 0 };
     let dirQueue = [];
-    let coin = { x: 12, y: 9, isRare: false };
+    let coin = { x: 12, y: 9, isRare: false, timerMs: 0 };
+    let lastCoinWasRare = false;
 
     let runCoins = 0;
     let coinsEatenCount = 0;
@@ -556,7 +557,6 @@
     // Таймеры заморозки при ударе и мигающей неуязвимости
     let stunTimerMs = 0;
     let invulnTimerMs = 0;
-    let rareBannerTimerMs = 0;
 
     let lastFrameAt = 0;
     let stepAccumMs = 0;
@@ -601,10 +601,10 @@
         arenaEl.classList.remove("stun-mode");
         statusChipEl.className = "status-chip visible shield";
         statusChipEl.textContent = `🛡️ Неуязвимость ${(invulnTimerMs / 1000).toFixed(1)}с — без сбора монет`;
-      } else if (rareBannerTimerMs > 0 && coin.isRare) {
+      } else if (coin.isRare && coin.timerMs > 0) {
         arenaEl.classList.remove("stun-mode");
         statusChipEl.className = "status-chip visible rare";
-        statusChipEl.textContent = `🔮 Редкая монета +${wallsEnabled ? 10 : 5} на поле!`;
+        statusChipEl.textContent = `🔮 Бонус +${wallsEnabled ? 10 : 5} • Осталось ${(coin.timerMs / 1000).toFixed(1)}с`;
       } else {
         arenaEl.classList.remove("stun-mode");
         statusChipEl.classList.remove("visible", "danger", "shield", "rare");
@@ -639,8 +639,8 @@
       }
     }
 
-    // Спавн обычной (+1) или редкой фиолетовой (+5) монеты на свободной клетке
-    function spawnCoin() {
+    // Спавн обычной (+1) или редкой фиолетовой (+5 на 5 сек) монеты на свободной клетке
+    function spawnCoin(forceRegular = false) {
       let nextPos;
       do {
         nextPos = {
@@ -649,10 +649,16 @@
         };
       } while (segments.some(s => s.x === nextPos.x && s.y === nextPos.y));
 
-      const isRare = Math.random() < RARE_COIN_CHANCE;
-      coin = { x: nextPos.x, y: nextPos.y, isRare };
-      if (isRare && isRunning) {
-        rareBannerTimerMs = 2600;
+      // Редкая монета не появляется на старте до запуска, дважды подряд и имеет шанс ~5.5%
+      const isRare = !forceRegular && isRunning && !lastCoinWasRare && Math.random() < RARE_COIN_CHANCE;
+      lastCoinWasRare = isRare;
+      coin = {
+        x: nextPos.x,
+        y: nextPos.y,
+        isRare,
+        timerMs: isRare ? RARE_COIN_LIFETIME_MS : 0
+      };
+      if (isRare) {
         haptic("warning");
       }
     }
@@ -671,7 +677,8 @@
       dirQueue = [];
       stepAccumMs = 0;
       moveAlpha = 1;
-      spawnCoin();
+      lastCoinWasRare = false;
+      spawnCoin(true);
     }
 
     // Поиск безопасного свободного направления после удара о стену или тело,
@@ -714,7 +721,6 @@
       isRunning = true;
       stunTimerMs = 0;
       invulnTimerMs = 0;
-      rareBannerTimerMs = 0;
       pauseBtn.textContent = "⏸ Пауза";
       initSnakeInCenter();
       overlay.classList.add("hidden");
@@ -1036,6 +1042,10 @@
       const pulse = 1 + Math.sin(now * 0.008) * 0.09;
 
       if (coin.isRare) {
+        const timeRatio = Math.max(0, Math.min(1, coin.timerMs / RARE_COIN_LIFETIME_MS));
+        const urgentBoost = coin.timerMs <= 1500 ? Math.sin(now * 0.025) * 0.14 : 0;
+        const rarePulse = pulse + urgentBoost;
+
         // Фиолетовый пульсирующий ореол для редкой монеты +5
         const haloRadius = TILE * (0.72 + Math.sin(now * 0.01) * 0.12);
         const haloGrad = ctx.createRadialGradient(coinCx, coinCy, 2, coinCx, coinCy, haloRadius);
@@ -1049,17 +1059,31 @@
         ctx.arc(coinCx, coinCy, haloRadius, 0, Math.PI * 2);
         ctx.fill();
 
-        // Внешнее фиолетовое кольцо
-        ctx.strokeStyle = "rgba(216, 180, 254, 0.85)";
-        ctx.lineWidth = 1.6;
+        // Фоновый контур таймера
+        ctx.strokeStyle = "rgba(216, 180, 254, 0.25)";
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(coinCx, coinCy, TILE * 0.48 * pulse, 0, Math.PI * 2);
+        ctx.arc(coinCx, coinCy, TILE * 0.52, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Круговой индикатор оставшегося времени (от 5.0с до 0)
+        ctx.strokeStyle = coin.timerMs <= 1500 ? "#f43f5e" : "#e9d5ff";
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.arc(
+          coinCx,
+          coinCy,
+          TILE * 0.52,
+          -Math.PI / 2,
+          -Math.PI / 2 + Math.PI * 2 * timeRatio
+        );
         ctx.stroke();
 
         // Сама монета с фиолетово-золотым отливом
         ctx.fillStyle = "#c084fc";
         ctx.beginPath();
-        ctx.arc(coinCx, coinCy, TILE * 0.38 * pulse, 0, Math.PI * 2);
+        ctx.arc(coinCx, coinCy, TILE * 0.38 * rarePulse, 0, Math.PI * 2);
         ctx.fill();
 
         // Ободок и надпись +5
@@ -1166,17 +1190,23 @@
       const dtMs = Math.min(now - lastFrameAt, 100);
       lastFrameAt = now;
 
-      if (rareBannerTimerMs > 0) {
-        rareBannerTimerMs = Math.max(0, rareBannerTimerMs - dtMs);
-      }
-
       // Если змейка заморожена на 1.0с после столкновения — стоим на месте и отсчитываем таймер
+      // (таймер бонусной монеты на это время тоже ставится на паузу)
       if (stunTimerMs > 0) {
         stunTimerMs = Math.max(0, stunTimerMs - dtMs);
         updateStatusChip();
         drawFrame(now);
         rafId = requestAnimationFrame(renderLoop);
         return;
+      }
+
+      // Обратный отсчёт 5 секунд жизни бонусной фиолетовой монеты
+      if (coin.isRare && coin.timerMs > 0) {
+        coin.timerMs = Math.max(0, coin.timerMs - dtMs);
+        if (coin.timerMs === 0) {
+          // Бонусная монета исчезла по истечении 5 секунд — ставим обычную золотую
+          spawnCoin(true);
+        }
       }
 
       // Отсчёт мигающей неуязвимости (3.0с)
