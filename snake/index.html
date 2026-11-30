@@ -317,23 +317,22 @@
       background: rgba(245, 184, 46, 0.14);
     }
 
-    /* Крупная экранная крестовина (58px) */
+    /* Крупный эргономичный джойстик: высокие широкие Вверх/Вниз и высокие Влево/Вправо */
     .pad-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
       width: 100%;
-      max-width: 300px;
-      margin: 2px auto 0;
+      max-width: 340px;
+      margin: 4px auto 0;
     }
 
     .pad-btn {
-      height: 58px;
-      border-radius: 14px;
+      border-radius: 15px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-btn);
       color: var(--text-main);
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 900;
       cursor: pointer;
       touch-action: manipulation;
@@ -343,15 +342,20 @@
       transition: transform 0.06s ease, background 0.08s ease, border-color 0.08s ease;
     }
 
+    .pad-btn.wide {
+      grid-column: 1 / -1;
+      height: 60px;
+    }
+
+    .pad-btn.tall {
+      height: 64px;
+    }
+
     .pad-btn:active,
     .pad-btn.pressed {
       background: var(--bg-btn-active);
       border-color: var(--border-cyan);
-      transform: scale(0.96);
-    }
-
-    .pad-spacer {
-      visibility: hidden;
+      transform: scale(0.97);
     }
 
     /* Всплывающее уведомление */
@@ -400,7 +404,7 @@
       <div class="stat-card green">
         <div class="stat-label">🪙 За забег</div>
         <div class="stat-val green" id="runCoinsVal">0</div>
-        <div class="stat-sub" id="modeSub">Множитель x1</div>
+        <div class="stat-sub" id="speedSub">Скорость x1.00</div>
       </div>
 
       <div class="stat-card">
@@ -433,14 +437,12 @@
       <button class="btn-sec" id="withdrawBtn" type="button">💰 Вывести (100+)</button>
     </div>
 
-    <!-- Крупная крестовина управления (58px) -->
+    <!-- Крупный джойстик: высокие широкие ▲ и ▼ + высокие ◀ и ▶ -->
     <div class="pad-grid">
-      <div class="pad-spacer"></div>
-      <button class="pad-btn" id="btnUp" type="button" aria-label="Вверх">▲</button>
-      <div class="pad-spacer"></div>
-      <button class="pad-btn" id="btnLeft" type="button" aria-label="Влево">◀</button>
-      <button class="pad-btn" id="btnDown" type="button" aria-label="Вниз">▼</button>
-      <button class="pad-btn" id="btnRight" type="button" aria-label="Вправо">▶</button>
+      <button class="pad-btn wide" id="btnUp" type="button" aria-label="Вверх">▲</button>
+      <button class="pad-btn tall" id="btnLeft" type="button" aria-label="Влево">◀</button>
+      <button class="pad-btn tall" id="btnRight" type="button" aria-label="Вправо">▶</button>
+      <button class="pad-btn wide" id="btnDown" type="button" aria-label="Вниз">▼</button>
     </div>
   </div>
 
@@ -449,7 +451,7 @@
 
   <script>
     // Константы игры, таймингов и навигации
-    const HUB_URL = "https://2p64jn4nj9-web.github.io/telegram/?v=7";
+    const HUB_URL = "https://2p64jn4nj9-web.github.io/telegram/?v=8";
     const WITHDRAW_MIN = 100;
     const LIFE_COST = 25;
     const GRID = 18;
@@ -457,7 +459,8 @@
 
     // Тайминги скорости и столкновений
     const BASE_STEP_MS = 260;       // Спокойная начальная скорость (260 мс на клетку)
-    const MIN_STEP_MS = 135;        // Максимальный разгон (не быстрее 135 мс)
+    const SPEED_PER_COIN = 0.05;    // +5% к скорости за каждую съеденную монету
+    const MAX_SPEED_MULT = 3.0;     // Максимальный множитель скорости x3.00
     const STUN_DURATION_MS = 1000;  // 1 секунда замирания при ударе
     const BLINK_DURATION_MS = 3000; // 3 секунды мигающей неуязвимости без сбора монет
     const RARE_COIN_CHANCE = 0.11;  // ~11% шанс появления редкой фиолетовой монеты +5
@@ -508,7 +511,7 @@
 
     const vaultValEl = document.getElementById("vaultVal");
     const runCoinsValEl = document.getElementById("runCoinsVal");
-    const modeSubEl = document.getElementById("modeSub");
+    const speedSubEl = document.getElementById("speedSub");
     const livesValEl = document.getElementById("livesVal");
     const bestValEl = document.getElementById("bestVal");
 
@@ -542,6 +545,7 @@
     let coin = { x: 12, y: 9, isRare: false };
 
     let runCoins = 0;
+    let coinsEatenCount = 0;
     let streak = 0;
     let lives = 3;
 
@@ -571,9 +575,14 @@
       writeNumber("cv_vault", vault);
     }
 
-    // Расчёт длительности шага: плавно ускоряется от 260 мс до 135 мс
+    // Текущий множитель скорости (+5% за каждую съеденную монету)
+    function getSpeedMultiplier() {
+      return Math.min(MAX_SPEED_MULT, 1 + coinsEatenCount * SPEED_PER_COIN);
+    }
+
+    // Расчёт длительности шага на основе текущего множителя скорости
     function getStepMs() {
-      return Math.max(MIN_STEP_MS, BASE_STEP_MS - Math.floor(runCoins / 6) * 5);
+      return BASE_STEP_MS / getSpeedMultiplier();
     }
 
     // Обновление верхнего индикатора статуса на арене
@@ -608,7 +617,7 @@
       runCoinsValEl.textContent = runCoins;
       livesValEl.textContent = lives;
       bestValEl.textContent = bestScore;
-      modeSubEl.textContent = wallsEnabled ? `Множитель x2 • Серия ${streak}` : `Множитель x1 • Серия ${streak}`;
+      speedSubEl.textContent = `Скорость x${getSpeedMultiplier().toFixed(2)}`;
 
       arenaEl.classList.toggle("walls-on", wallsEnabled);
       wallBtn.classList.toggle("walls-on", wallsEnabled);
@@ -697,6 +706,7 @@
     // Старт новой игры
     function startRun() {
       runCoins = 0;
+      coinsEatenCount = 0;
       streak = 0;
       lives = 3;
       canRevive = false;
@@ -829,6 +839,7 @@
       // Сбор монеты возможен ТОЛЬКО когда змейка НЕ мигает неуязвимостью
       if (!isInvuln && nx === coin.x && ny === coin.y) {
         const wasRare = coin.isRare;
+        coinsEatenCount += 1;
         streak += 1;
         const baseValue = wasRare ? 5 : 1;
         const mult = wallsEnabled ? 2 : 1;
