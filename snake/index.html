@@ -95,7 +95,7 @@
 
     .mode-toggle.active {
       border-color: var(--border-green);
-      background: rgba(16, 185, 129, 0.16);
+      background: rgba(16, 185, 129, 0.18);
       color: #a7f3d0;
     }
 
@@ -151,6 +151,11 @@
       border-radius: 16px;
       overflow: hidden;
       touch-action: none;
+    }
+
+    .arena.wall-pass {
+      border-color: rgba(16, 185, 129, 0.45);
+      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.18);
     }
 
     canvas#snakeCanvas {
@@ -334,7 +339,7 @@
       <div class="overlay" id="overlay">
         <div class="overlay-title" id="overlayTitle">🐍 ЗМЕЙКА</div>
         <div class="overlay-desc" id="overlayDesc">
-          Собирайте золотые монеты — каждая монета сразу уходит в общий <b>Сейф</b>. В режиме <b>Сквозь стены</b> награда удваивается (<b>x2</b>).
+          Плавный ход и монеты сразу в общий <b>Сейф</b>. В режиме <b>Сквозь стены</b> награда удваивается (<b>x2</b>).
         </div>
         <div class="overlay-actions">
           <button class="btn-buy hidden" id="buyLifeBtn" type="button">❤️ Купить жизнь за 25 COIN</button>
@@ -361,7 +366,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const HUB_URL = "https://2p64jn4nj9-web.github.io/telegram/";
+    const HUB_URL = "https://2p64jn4nj9-web.github.io/telegram/?v=2";
     const WITHDRAW_MIN = 100;
     const LIFE_COST = 25;
     const GRID = 18;
@@ -379,6 +384,7 @@
       }
     }
 
+    const arenaEl = document.getElementById("arena");
     const canvas = document.getElementById("snakeCanvas");
     const ctx = canvas.getContext("2d");
     const overlay = document.getElementById("overlay");
@@ -403,6 +409,7 @@
     let wallPass = false;
 
     let snake = [];
+    let prevSnake = [];
     let dir = { x: 1, y: 0 };
     let nextDir = { x: 1, y: 0 };
     let coin = { x: 12, y: 9 };
@@ -412,7 +419,9 @@
     let isRunning = false;
     let isPaused = false;
     let canRevive = false;
-    let lastStep = 0;
+    let lastStepTime = 0;
+    let lastFrameTime = 0;
+    let stepProgress = 1;
     let rafId = null;
     let toastTimer = null;
 
@@ -420,7 +429,7 @@
       toastEl.textContent = text;
       toastEl.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2400);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2300);
     }
 
     function saveVault() {
@@ -431,6 +440,10 @@
       return wallPass ? 2 : 1;
     }
 
+    function getStepDurationMs() {
+      return Math.max(95, 165 - Math.floor(runCoins / 10) * 6);
+    }
+
     function updateHUD() {
       vaultValEl.textContent = vault;
       runCoinsValEl.textContent = runCoins;
@@ -438,6 +451,7 @@
       bestValEl.textContent = bestScore;
       multLabelEl.textContent = `Множитель x${getMultiplier()} • Серия ${streak}`;
 
+      arenaEl.classList.toggle("wall-pass", wallPass);
       wallModeBtn.textContent = wallPass ? "🌀 Сквозь стены (x2)" : "🧱 Стены: ОПАСНО (x1)";
       wallModeBtn.classList.toggle("active", wallPass);
 
@@ -475,8 +489,10 @@
         { x: mid - 1, y: mid },
         { x: mid - 2, y: mid }
       ];
+      prevSnake = snake.map(s => ({ ...s }));
       dir = { x: 1, y: 0 };
       nextDir = { x: 1, y: 0 };
+      stepProgress = 1;
       placeCoin();
     }
 
@@ -491,7 +507,9 @@
       resetSnakePosition();
       overlay.classList.add("hidden");
       updateHUD();
-      lastStep = performance.now();
+      const now = performance.now();
+      lastStepTime = now;
+      lastFrameTime = now;
       cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
     }
@@ -509,7 +527,9 @@
       overlay.classList.add("hidden");
       updateHUD();
       showToast(`❤️ Жизнь восстановлена (-${LIFE_COST} COIN)`);
-      lastStep = performance.now();
+      const now = performance.now();
+      lastStepTime = now;
+      lastFrameTime = now;
       cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
     }
@@ -537,6 +557,7 @@
     }
 
     function stepGame() {
+      prevSnake = snake.map(s => ({ ...s }));
       dir = { ...nextDir };
       const head = snake[0];
       let nx = head.x + dir.x;
@@ -572,9 +593,16 @@
       } else {
         snake.pop();
       }
+
+      if (prevSnake.length < snake.length) {
+        prevSnake.push({ ...prevSnake[prevSnake.length - 1] });
+      } else if (prevSnake.length > snake.length) {
+        prevSnake = prevSnake.slice(0, snake.length);
+      }
+      stepProgress = 0;
     }
 
-    function drawBoard() {
+    function drawBoard(now) {
       ctx.fillStyle = "#0e1422";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -592,30 +620,57 @@
         ctx.stroke();
       }
 
-      // Монета
+      // Пульсирующая монета
+      const pulse = 1 + Math.sin(now * 0.008) * 0.08;
+      ctx.save();
       ctx.fillStyle = "#f5b82e";
+      ctx.shadowColor = "rgba(245, 184, 46, 0.5)";
+      ctx.shadowBlur = 8;
       ctx.beginPath();
-      ctx.arc(coin.x * TILE + TILE / 2, coin.y * TILE + TILE / 2, TILE * 0.36, 0, Math.PI * 2);
+      ctx.arc(coin.x * TILE + TILE / 2, coin.y * TILE + TILE / 2, TILE * 0.36 * pulse, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
-      // Змейка
-      snake.forEach((seg, idx) => {
+      // Плавная интерполяция сегментов змейки
+      const t = Math.min(1, Math.max(0, stepProgress));
+      for (let idx = snake.length - 1; idx >= 0; idx--) {
+        const cur = snake[idx];
+        const prev = prevSnake[idx] || cur;
+
+        let ix = cur.x;
+        let iy = cur.y;
+        const wrappedX = Math.abs(cur.x - prev.x) > 1;
+        const wrappedY = Math.abs(cur.y - prev.y) > 1;
+
+        if (!wrappedX && !wrappedY) {
+          ix = prev.x + (cur.x - prev.x) * t;
+          iy = prev.y + (cur.y - prev.y) * t;
+        }
+
+        const px = ix * TILE + 2;
+        const py = iy * TILE + 2;
+        const size = TILE - 4;
+
         ctx.fillStyle = idx === 0 ? "#34d399" : "#10b981";
         ctx.beginPath();
-        ctx.roundRect(seg.x * TILE + 2, seg.y * TILE + 2, TILE - 4, TILE - 4, 5);
+        ctx.roundRect(px, py, size, size, idx === 0 ? 7 : 5);
         ctx.fill();
-      });
+      }
     }
 
     function loop(now) {
       if (!isRunning || isPaused) return;
-      const speedMs = Math.max(85, 165 - Math.floor(runCoins / 10) * 6);
-      if (now - lastStep >= speedMs) {
-        lastStep = now;
+      const stepDuration = getStepDurationMs();
+
+      while (now - lastStepTime >= stepDuration && isRunning && !isPaused) {
+        lastStepTime += stepDuration;
         stepGame();
       }
+
       if (isRunning && !isPaused) {
-        drawBoard();
+        stepProgress = Math.min(1, (now - lastStepTime) / stepDuration);
+        drawBoard(now);
+        lastFrameTime = now;
         rafId = requestAnimationFrame(loop);
       }
     }
@@ -652,7 +707,9 @@
       } else {
         pauseBtn.textContent = "⏸ Пауза";
         overlay.classList.add("hidden");
-        lastStep = performance.now();
+        const now = performance.now();
+        lastStepTime = now - stepProgress * getStepDurationMs();
+        lastFrameTime = now;
         rafId = requestAnimationFrame(loop);
       }
     });
@@ -704,7 +761,7 @@
     }, { passive: true });
 
     resetSnakePosition();
-    drawBoard();
+    drawBoard(performance.now());
     updateHUD();
   </script>
 </body>
