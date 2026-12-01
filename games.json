@@ -1,13 +1,5 @@
 [
   {
-    "id": "vacuum",
-    "title": "Coin Vacuum",
-    "icon": "🛸",
-    "desc": "Собирай монеты, прокачивай темп и уклоняйся от опасностей",
-    "path": "./vacuum/index.html",
-    "badge": "Аркада"
-  },
-  {
     "id": "snake",
     "title": "Coin Snake",
     "icon": "🐍",
