@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>CoinGame Hub — Telegram Mini App</title>
+  <title>CoinGame Hub — Игры и Сейф</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
       --bg-main: #0b0f19;
       --bg-card: #131a2a;
-      --bg-card-inner: #0e1422;
+      --bg-card-hover: #182236;
+      --bg-inner: #0e1422;
       --border-subtle: rgba(255, 255, 255, 0.08);
-      --border-gold: rgba(245, 184, 46, 0.4);
-      --border-cyan: rgba(56, 189, 248, 0.4);
-      --border-green: rgba(16, 185, 129, 0.4);
+      --border-gold: rgba(245, 184, 46, 0.35);
+      --border-green: rgba(16, 185, 129, 0.35);
       --text-main: #f3f6fc;
       --text-muted: #8b9bb4;
       --gold: #f5b82e;
-      --cyan: #38bdf8;
       --green: #10b981;
+      --sky: #38bdf8;
     }
 
     * {
@@ -26,74 +26,218 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
-      user-select: none;
     }
 
     html, body {
       width: 100%;
       min-height: 100%;
-      background: var(--bg-main);
+      background-color: var(--bg-main);
       color: var(--text-main);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      overflow-x: hidden;
     }
 
     body {
       display: flex;
       justify-content: center;
-      padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px));
+      background-image:
+        radial-gradient(circle at 50% -10%, rgba(245, 184, 46, 0.14), transparent 48%),
+        radial-gradient(circle at 90% 15%, rgba(16, 185, 129, 0.08), transparent 40%);
     }
 
-    .hub {
+    .hub-shell {
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
-    .top-banner {
-      background: linear-gradient(135deg, rgba(245, 184, 46, 0.14), rgba(56, 189, 248, 0.08)), var(--bg-card);
-      border: 1px solid var(--border-gold);
-      border-radius: 16px;
-      padding: 14px;
+    .site-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 8px 12px;
     }
 
-    .hub-title {
-      font-size: 18px;
+    .site-bar.in-telegram {
+      display: none;
+    }
+
+    .site-brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .site-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-btn {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-inner);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .mini-btn.tg-link {
+      border-color: rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .hero-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-gold);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hero-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .hero-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b0f19;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 900;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.3);
+    }
+
+    .hero-title {
+      font-size: 20px;
       font-weight: 900;
       letter-spacing: 0.3px;
+      line-height: 1.15;
     }
 
-    .hub-sub {
+    .hero-sub {
       font-size: 12px;
       color: var(--text-muted);
       margin-top: 2px;
     }
 
     .vault-box {
-      background: var(--bg-card-inner);
+      background: var(--bg-inner);
       border: 1px solid var(--border-gold);
-      border-radius: 12px;
-      padding: 8px 12px;
-      text-align: right;
-      flex-shrink: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
     .vault-label {
-      font-size: 10.5px;
+      font-size: 11.5px;
       color: var(--text-muted);
       font-weight: 700;
     }
 
-    .vault-num {
-      font-size: 18px;
+    .vault-value {
+      font-size: 24px;
       font-weight: 900;
       color: var(--gold);
-      line-height: 1.15;
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    .vault-value span {
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .vault-progress-wrap {
+      flex: 1;
+      max-width: 175px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .vault-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #10b981);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+    }
+
+    .games-count {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--green);
     }
 
     .games-list {
@@ -106,27 +250,21 @@
       background: var(--bg-card);
       border: 1px solid var(--border-subtle);
       border-radius: 16px;
-      padding: 14px;
+      padding: 13px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.15s ease;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .game-card:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(245, 184, 46, 0.28);
     }
 
     .game-card:active {
-      transform: scale(0.985);
-    }
-
-    .game-card.vacuum {
-      border-color: var(--border-cyan);
-      background: linear-gradient(180deg, rgba(56, 189, 248, 0.09), rgba(19, 26, 42, 1));
-    }
-
-    .game-card.snake {
-      border-color: var(--border-green);
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), rgba(19, 26, 42, 1));
+      transform: scale(0.99);
     }
 
     .game-left {
@@ -140,6 +278,8 @@
       width: 48px;
       height: 48px;
       border-radius: 14px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border-subtle);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -147,110 +287,319 @@
       flex-shrink: 0;
     }
 
-    .vacuum .game-icon {
-      background: rgba(56, 189, 248, 0.18);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+    .game-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
     }
 
-    .snake .game-icon {
-      background: rgba(16, 185, 129, 0.18);
-      border: 1px solid rgba(16, 185, 129, 0.35);
+    .game-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
     }
 
-    .game-name {
+    .game-title {
       font-size: 15px;
       font-weight: 800;
       color: var(--text-main);
     }
 
+    .game-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
     .game-desc {
       font-size: 11.5px;
-      color: var(--text-muted);
-      margin-top: 2px;
       line-height: 1.35;
+      color: var(--text-muted);
     }
 
-    .play-pill {
-      padding: 8px 14px;
-      border-radius: 11px;
-      font-size: 12px;
-      font-weight: 900;
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    .vacuum .play-pill {
-      background: var(--cyan);
-      color: #06131d;
-    }
-
-    .snake .play-pill {
-      background: var(--green);
+    .play-btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, #10b981, #059669);
       color: #04130d;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+    }
+
+    .play-btn:active {
+      transform: scale(0.96);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      padding-top: 4px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
 <body>
-  <div class="hub">
-    <div class="top-banner">
-      <div>
-        <div class="hub-title">COINGAME HUB</div>
-        <div class="hub-sub">Выберите аркаду • Единый Сейф</div>
-      </div>
-      <div class="vault-box">
-        <div class="vault-label">🔐 СЕЙФ</div>
-        <div class="vault-num" id="hubVault">0 COIN</div>
+  <div class="hub-shell">
+    <div class="site-bar" id="siteBar">
+      <div class="site-brand">🌐 CoinGame Web</div>
+      <div class="site-actions">
+        <button class="mini-btn" id="shareBtn" type="button">🔗 Поделиться</button>
+        <a class="mini-btn tg-link" href="https://t.me/CasualCoinGame_Bot" target="_blank" rel="noopener">🤖 В бота</a>
       </div>
     </div>
 
-    <div class="games-list">
-      <div class="game-card vacuum" id="openVacuum">
-        <div class="game-left">
-          <div class="game-icon">🧹</div>
+    <div class="hero-card">
+      <div class="hero-top">
+        <div class="hero-title-wrap">
+          <div class="hero-logo">🪙</div>
           <div>
-            <div class="game-name">Coin Vacuum</div>
-            <div class="game-desc">Вертикальный заезд: засасывайте монеты, растите мешок и берегитесь камней.</div>
+            <div class="hero-title">COINGAME HUB</div>
+            <div class="hero-sub">Единый сейф для всех мини-игр</div>
           </div>
         </div>
-        <div class="play-pill">ИГРАТЬ</div>
       </div>
 
-      <div class="game-card snake" id="openSnake">
-        <div class="game-left">
-          <div class="game-icon">🐍</div>
-          <div>
-            <div class="game-name">Змейка</div>
-            <div class="game-desc">Плавный ход, режим сквозь стены x2 и пополнение общего Сейфа.</div>
+      <div class="vault-box">
+        <div>
+          <div class="vault-label">🔐 БАЛАНС СЕЙФА</div>
+          <div class="vault-value" id="vaultBalance">0 <span>COIN</span></div>
+        </div>
+
+        <div class="vault-progress-wrap">
+          <div class="vault-progress-meta">
+            <span>До вывода (100)</span>
+            <span id="vaultPct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="vaultFill"></div>
           </div>
         </div>
-        <div class="play-pill">ИГРАТЬ</div>
       </div>
+    </div>
+
+    <div class="section-head">
+      <div class="section-title">Каталог игр</div>
+      <div class="games-count" id="gamesCount">Загрузка...</div>
+    </div>
+
+    <div class="games-list" id="gamesList"></div>
+
+    <div class="footer-note">
+      Каталог автоматически обновляется из <b>games.json</b> • Кэш игр сбрасывается при запуске
     </div>
   </div>
 
+  <div class="toast" id="toast"></div>
+
   <script>
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    const siteBar = document.getElementById("siteBar");
+    const gamesListEl = document.getElementById("gamesList");
+    const gamesCountEl = document.getElementById("gamesCount");
+    const vaultBalanceEl = document.getElementById("vaultBalance");
+    const vaultPctEl = document.getElementById("vaultPct");
+    const vaultFillEl = document.getElementById("vaultFill");
+    const shareBtn = document.getElementById("shareBtn");
+    const toastEl = document.getElementById("toast");
+
+    const WITHDRAW_TARGET = 100;
+    const FALLBACK_GAMES = [
+      {
+        id: "vacuum",
+        title: "Coin Vacuum",
+        icon: "🛸",
+        desc: "Собирай монеты, прокачивай темп и уклоняйся от опасностей",
+        path: "./vacuum/index.html",
+        badge: "Аркада"
+      },
+      {
+        id: "snake",
+        title: "Coin Snake",
+        icon: "🐍",
+        desc: "Лиги, стены x2, редкие монеты, жизни за 25 COIN и задания",
+        path: "./snake/index.html",
+        badge: "x2 Стены"
+      },
+      {
+        id: "tetris",
+        title: "Coin Tetris",
+        icon: "🧱",
+        desc: "1 линия = 1, 2 = 4, 3 = 9, 4 = 16 монет + разгон каждые 10 монет",
+        path: "./tetris/index.html",
+        badge: "Новинка"
+      }
+    ];
+
     if (tg) {
       tg.ready();
       tg.expand();
       if (tg.setHeaderColor) tg.setHeaderColor("#0b0f19");
       if (tg.setBackgroundColor) tg.setBackgroundColor("#0b0f19");
-      if (tg.BackButton) tg.BackButton.hide();
+      if (tg.initData && tg.initData.length > 0) {
+        siteBar.classList.add("in-telegram");
+      }
     }
 
-    const vault = Number(localStorage.getItem("cv_vault") || 0);
-    document.getElementById("hubVault").textContent = `${vault} COIN`;
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
 
-    const VACUUM_URL = "https://2p64jn4nj9-web.github.io/VACUUM/?v=2";
-    const SNAKE_URL = "./snake/?v=2";
+    function syncVaultBalance() {
+      const cv = Number(localStorage.getItem("cv_vault") || 0);
+      const cs = Number(localStorage.getItem("cs_vault") || 0);
+      const balance = Math.max(cv, cs);
 
-    document.getElementById("openVacuum").addEventListener("click", () => {
-      window.location.href = VACUUM_URL;
+      localStorage.setItem("cv_vault", String(balance));
+      localStorage.setItem("cs_vault", String(balance));
+
+      vaultBalanceEl.innerHTML = `${balance} <span>COIN</span>`;
+      const pct = Math.min(100, Math.floor((balance / WITHDRAW_TARGET) * 100));
+      vaultPctEl.textContent = `${pct}%`;
+      vaultFillEl.style.width = `${pct}%`;
+    }
+
+    function buildVersionedUrl(rawPath) {
+      const cleanPath = String(rawPath || "").trim();
+      if (!cleanPath) return "./";
+      const sep = cleanPath.includes("?") ? "&" : "?";
+      return `${cleanPath}${sep}v=${Date.now()}`;
+    }
+
+    function renderGames(games) {
+      const list = Array.isArray(games) && games.length ? games : FALLBACK_GAMES;
+      gamesCountEl.textContent = `Игр: ${list.length}`;
+      gamesListEl.innerHTML = "";
+
+      list.forEach(game => {
+        const card = document.createElement("div");
+        card.className = "game-card";
+
+        const left = document.createElement("div");
+        left.className = "game-left";
+
+        const icon = document.createElement("div");
+        icon.className = "game-icon";
+        icon.textContent = game.icon || "🎮";
+
+        const meta = document.createElement("div");
+        meta.className = "game-meta";
+
+        const titleRow = document.createElement("div");
+        titleRow.className = "game-title-row";
+
+        const title = document.createElement("div");
+        title.className = "game-title";
+        title.textContent = game.title || "Игра";
+
+        titleRow.appendChild(title);
+
+        if (game.badge) {
+          const badge = document.createElement("span");
+          badge.className = "game-badge";
+          badge.textContent = game.badge;
+          titleRow.appendChild(badge);
+        }
+
+        const desc = document.createElement("div");
+        desc.className = "game-desc";
+        desc.textContent = game.desc || "";
+
+        meta.appendChild(titleRow);
+        meta.appendChild(desc);
+
+        left.appendChild(icon);
+        left.appendChild(meta);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "play-btn";
+        btn.textContent = "ИГРАТЬ";
+        btn.addEventListener("click", () => {
+          syncVaultBalance();
+          window.location.href = buildVersionedUrl(game.path);
+        });
+
+        card.appendChild(left);
+        card.appendChild(btn);
+        gamesListEl.appendChild(card);
+      });
+    }
+
+    async function loadGamesCatalog() {
+      try {
+        const res = await fetch(`./games.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("Catalog fetch failed");
+        const data = await res.json();
+        renderGames(data);
+      } catch (_) {
+        renderGames(FALLBACK_GAMES);
+      }
+    }
+
+    shareBtn.addEventListener("click", async () => {
+      const shareUrl = window.location.href.split("?")[0];
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "CoinGame Hub",
+            text: "Забирай монеты в CoinGame Hub и боте @CasualCoinGame_Bot!",
+            url: shareUrl
+          });
+          return;
+        } catch (_) {}
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          showToast("Ссылка на сайт скопирована!");
+          return;
+        } catch (_) {}
+      }
+      showToast(shareUrl);
     });
 
-    document.getElementById("openSnake").addEventListener("click", () => {
-      window.location.href = SNAKE_URL;
-    });
+    window.addEventListener("pageshow", syncVaultBalance);
+    window.addEventListener("storage", syncVaultBalance);
+
+    syncVaultBalance();
+    loadGamesCatalog();
   </script>
 </body>
 </html>
