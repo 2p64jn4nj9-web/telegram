@@ -1,0 +1,26 @@
+[
+  {
+    "id": "vacuum",
+    "title": "Coin Vacuum",
+    "icon": "🛸",
+    "desc": "Собирай монеты, прокачивай темп и уклоняйся от опасностей",
+    "path": "./vacuum/index.html",
+    "badge": "Аркада"
+  },
+  {
+    "id": "snake",
+    "title": "Coin Snake",
+    "icon": "🐍",
+    "desc": "Лиги, стены x2, редкие монеты, жизни за 25 COIN и задания",
+    "path": "./snake/index.html",
+    "badge": "x2 Стены"
+  },
+  {
+    "id": "tetris",
+    "title": "Coin Tetris",
+    "icon": "🧱",
+    "desc": "1 линия = 1, 2 = 4, 3 = 9, 4 = 16 монет + разгон каждые 10 монет",
+    "path": "./tetris/index.html",
+    "badge": "Новинка"
+  }
+]
